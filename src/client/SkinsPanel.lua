@@ -14,7 +14,7 @@ function SkinsPanel.new(parent: Instance, handlers)
 	self.rows = {} -- [skinName] = TextButton
 	self.lastSkins = nil
 
-	local panel = Widgets.panel("SkinsPanel", UDim2.new(0, 170, 0, 250), UDim2.new(1, -40, 0.5, 0), parent)
+	local panel = Widgets.panel("SkinsPanel", UDim2.new(0, 170, 0, 290), UDim2.new(1, -40, 0.5, 0), parent)
 	panel.AnchorPoint = Vector2.new(1, 0.5)
 
 	local header = Widgets.label("Header", "Skins", 22, UDim2.new(1, -16, 0, 26), panel)

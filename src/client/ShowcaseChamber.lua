@@ -10,7 +10,7 @@ local SQRT2 = math.sqrt(2)
 
 local STEEL = Color3.fromRGB(150, 165, 175)
 local DARK_STEEL = Color3.fromRGB(34, 42, 50)
-local CYAN = Color3.fromRGB(140, 240, 235)
+local CYAN = Color3.fromRGB(30, 200, 215)
 
 local ShowcaseChamber = {}
 ShowcaseChamber.__index = ShowcaseChamber
@@ -137,12 +137,13 @@ end
 
 -- Dark ambient light plus bloom so the neon parts glow like the reference.
 local function applyLighting()
-	Lighting.Ambient = Color3.fromRGB(46, 56, 66)
-	Lighting.OutdoorAmbient = Color3.fromRGB(46, 56, 66)
+	Lighting.Ambient = Color3.fromRGB(100, 118, 134)
+	Lighting.OutdoorAmbient = Color3.fromRGB(100, 118, 134)
+	Lighting.ClockTime = 0 -- night, so the default sun does not light the chamber
 
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "ChamberBloom"
-	bloom.Intensity = 0.8
+	bloom.Intensity = 0.5
 	bloom.Size = 28
 	bloom.Threshold = 0.9
 	bloom.Parent = Lighting

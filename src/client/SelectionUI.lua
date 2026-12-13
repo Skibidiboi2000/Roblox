@@ -22,9 +22,9 @@ local function buildVignette(parent: Instance)
 
 	local gradient = Instance.new("UIGradient")
 	gradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.35),
-		NumberSequenceKeypoint.new(0.5, 0.85),
-		NumberSequenceKeypoint.new(1, 0.35),
+		NumberSequenceKeypoint.new(0, 0.6),
+		NumberSequenceKeypoint.new(0.5, 0.95),
+		NumberSequenceKeypoint.new(1, 0.6),
 	})
 	gradient.Parent = dim
 end
