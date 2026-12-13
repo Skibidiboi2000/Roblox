@@ -10,7 +10,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PreviewRig = require(script.Parent:WaitForChild("PreviewRig"))
 local RiftLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RiftLayout"))
 
-local PORTAL_BRIGHTNESS = 6
+-- The rift light sits about 3 studs behind the dummy, so anything near 6 blows the dummy out
+-- to white. 1.2 still lights the chamber without hiding the character.
+local PORTAL_BRIGHTNESS = 1.2
 
 local RIFT_CENTER = Vector3.new(0, 5, -3)
 local RIFT_RADIUS = 4.3
