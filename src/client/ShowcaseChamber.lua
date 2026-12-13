@@ -190,8 +190,8 @@ end
 
 -- Dark ambient light plus bloom so the neon parts glow.
 local function applyLighting()
-	Lighting.Ambient = Color3.fromRGB(100, 118, 134)
-	Lighting.OutdoorAmbient = Color3.fromRGB(100, 118, 134)
+	Lighting.Ambient = Color3.fromRGB(48, 56, 68)
+	Lighting.OutdoorAmbient = Color3.fromRGB(48, 56, 68)
 	Lighting.ClockTime = 0
 	Lighting.Brightness = 0 -- no directional sun or moon light, only the ambient light and the chamber lights
 
