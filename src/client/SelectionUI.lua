@@ -77,4 +77,8 @@ function SelectionUI:setIntro(character)
 	self.intro:show(character)
 end
 
+function SelectionUI:setLocked(lockedById: { [string]: boolean })
+	self.carousel:setLockedCharacters(lockedById)
+end
+
 return SelectionUI

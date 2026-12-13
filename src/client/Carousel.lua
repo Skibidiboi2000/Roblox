@@ -1,13 +1,16 @@
--- Bottom bar: two rows of circular portraits that scroll sideways when they do not fit.
+-- Bottom bar: two rows of circular portraits plus a random "?" cell. Scrolls sideways when they do not fit.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Widgets = require(script.Parent:WaitForChild("Widgets"))
+local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local CarouselLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarouselLayout"))
 
 local Carousel = {}
 Carousel.__index = Carousel
+
+local LOCKED_TRANSPARENCY = 0.6
 
 local function makeCircle(instance: GuiObject)
 	local corner = Instance.new("UICorner")
@@ -23,32 +26,46 @@ local function addBorder(instance: GuiObject, thickness: number, color: Color3)
 	stroke.Parent = instance
 end
 
-local function buildCell(index: number, character, parent: Instance, handlers)
+local function makeCellFrame(name: string, parent: Instance): Frame
 	local frame = Instance.new("Frame")
-	frame.Name = "Cell_" .. character.id
+	frame.Name = name
 	frame.BackgroundTransparency = 1
 	frame.Parent = parent
+	return frame
+end
 
+local function makeFace(frame: Frame): TextButton
 	local face = Instance.new("TextButton")
 	face.Name = "Face"
 	face.Size = UDim2.new(1, 0, 1, 0)
 	face.BackgroundColor3 = Theme.portraitBackground
 	face.AutoButtonColor = true
-	face.Text = string.sub(character.name, 1, 1)
 	face.Font = Theme.font
 	face.TextScaled = true
-	face.TextColor3 = character.accent
 	face.Parent = frame
 	makeCircle(face)
 	addBorder(face, 2, Theme.portraitBorder)
+	return face
+end
 
+local function buildCell(index: number, character, parent: Instance, handlers)
+	local frame = makeCellFrame("Cell_" .. character.id, parent)
+
+	local face = makeFace(frame)
+	face.Text = string.sub(character.name, 1, 1)
+	face.TextColor3 = character.accent
+
+	-- Hidden until a portrait asset or a headshot is available, so the initial shows meanwhile.
+	local image = Instance.new("ImageLabel")
+	image.Name = "Portrait"
+	image.Size = UDim2.new(1, 0, 1, 0)
+	image.BackgroundTransparency = 1
+	image.Visible = false
+	image.Parent = face
+	makeCircle(image)
 	if character.portrait ~= "" then
-		local image = Instance.new("ImageLabel")
-		image.Size = UDim2.new(1, 0, 1, 0)
-		image.BackgroundTransparency = 1
 		image.Image = character.portrait
-		image.Parent = face
-		makeCircle(image)
+		image.Visible = true
 	end
 
 	local ring = Instance.new("Frame")
@@ -66,8 +83,29 @@ local function buildCell(index: number, character, parent: Instance, handlers)
 	star.ZIndex = 3
 	star.Visible = false
 
+	local lock = Widgets.label("LockBadge", "🔒", 16, UDim2.new(0.45, 0, 0.45, 0), frame)
+	lock.Font = Enum.Font.SourceSansBold
+	lock.Position = UDim2.new(0.55, 0, 0.55, 0)
+	lock.ZIndex = 3
+	lock.Visible = false
+
 	Widgets.onClick(face, handlers, "onCharacter", index)
-	return { characterId = character.id, frame = frame, ring = ring, star = star }
+	return { characterId = character.id, frame = frame, face = face, image = image, ring = ring, star = star, lock = lock }
+end
+
+local function buildRandomCell(parent: Instance, handlers): Frame
+	local frame = makeCellFrame("Cell_Random", parent)
+	local face = makeFace(frame)
+	face.Text = "?"
+	face.TextColor3 = Theme.text
+	Widgets.onClick(face, handlers, "onRandom")
+	return frame
+end
+
+local function placeCell(frame: Frame, index: number, layout)
+	local x, y = CarouselLayout.cellPosition(index, layout)
+	frame.Position = UDim2.new(0, x, 0, y)
+	frame.Size = UDim2.new(0, layout.cell, 0, layout.cell)
 end
 
 function Carousel.new(parent: Instance, catalog, handlers)
@@ -104,7 +142,9 @@ function Carousel.new(parent: Instance, catalog, handlers)
 	for i, character in catalog.characters do
 		self.cells[i] = buildCell(i, character, self.scroll, handlers)
 	end
+	self.randomCell = buildRandomCell(self.scroll, handlers)
 
+	self:_loadHeadshots()
 	self:_layout()
 	parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		self:_layout()
@@ -112,8 +152,25 @@ function Carousel.new(parent: Instance, catalog, handlers)
 	return self
 end
 
+-- Characters with a userId and no portrait asset get that user's headshot once it loads.
+function Carousel:_loadHeadshots()
+	for i, character in self.catalog.characters do
+		if character.userId and character.portrait == "" then
+			local cell = self.cells[i]
+			task.spawn(function()
+				local content = Portraits.load(character.userId)
+				if content then
+					cell.image.Image = content
+					cell.image.Visible = true
+				end
+			end)
+		end
+	end
+end
+
 function Carousel:_layout()
-	local layout = CarouselLayout.compute(self.root.AbsoluteSize.Y, #self.catalog.characters)
+	local cellCount = #self.catalog.characters + 1 -- the last cell is the random "?" cell
+	local layout = CarouselLayout.compute(self.root.AbsoluteSize.Y, cellCount)
 	self.layout = layout
 
 	self.bar.Size = UDim2.new(1, 0, 0, layout.barHeight)
@@ -122,12 +179,11 @@ function Carousel:_layout()
 
 	local ringSize = layout.cell + 2 * layout.ringPad
 	for i, cell in self.cells do
-		local x, y = CarouselLayout.cellPosition(i, layout)
-		cell.frame.Position = UDim2.new(0, x, 0, y)
-		cell.frame.Size = UDim2.new(0, layout.cell, 0, layout.cell)
+		placeCell(cell.frame, i, layout)
 		cell.ring.Size = UDim2.new(0, ringSize, 0, ringSize)
 		cell.ring.Position = UDim2.new(0, -layout.ringPad, 0, -layout.ringPad)
 	end
+	placeCell(self.randomCell, cellCount, layout)
 	self:_scrollToSelected()
 end
 
@@ -152,6 +208,16 @@ end
 function Carousel:setFavoriteId(characterId: string?)
 	for _, cell in self.cells do
 		cell.star.Visible = (cell.characterId == characterId)
+	end
+end
+
+-- lockedById maps character id to true when the character is locked.
+function Carousel:setLockedCharacters(lockedById: { [string]: boolean })
+	for _, cell in self.cells do
+		local isLocked = lockedById[cell.characterId] == true
+		cell.lock.Visible = isLocked
+		cell.face.TextTransparency = if isLocked then LOCKED_TRANSPARENCY else 0
+		cell.image.ImageTransparency = if isLocked then LOCKED_TRANSPARENCY else 0
 	end
 end
 
