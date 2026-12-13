@@ -36,12 +36,12 @@ local function tintRig(model: Model, color: Color3)
 end
 
 local function buildAvatar(userId: number): Model
-	return Players:CreateHumanoidModelFromUserId(userId)
+	return Players:CreateHumanoidModelFromUserIdAsync(userId)
 end
 
 -- A default HumanoidDescription is the plain R15 blocky dummy.
 local function buildDummy(): Model
-	return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	return Players:CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
 end
 
 function PreviewRig.new(parent: Instance)
@@ -60,7 +60,11 @@ function PreviewRig:_loadRig(key: string, build: () -> Model): Model?
 		return cached
 	end
 
-	local ok, modelOrError = pcall(build)
+	local ok, modelOrError = pcall(function()
+		local model = build()
+		prepareRig(model)
+		return model
+	end)
 	if not ok then
 		warn("PreviewRig could not build " .. key .. ": " .. tostring(modelOrError))
 		return nil
@@ -72,7 +76,6 @@ function PreviewRig:_loadRig(key: string, build: () -> Model): Model?
 		modelOrError:Destroy()
 		return existing
 	end
-	prepareRig(modelOrError)
 	self.rigsByKey[key] = modelOrError
 	return modelOrError
 end
@@ -113,9 +116,9 @@ function PreviewRig:showAvatar(userId: number, onDone: (boolean) -> ())
 	end, nil, onDone)
 end
 
--- The dummy is painted with the skin color.
-function PreviewRig:showDummy(color: Color3)
-	self:_present(DUMMY_KEY, buildDummy, color, function() end)
+-- The dummy is painted with the skin color. onDone(false) means it could not be built.
+function PreviewRig:showDummy(color: Color3, onDone: (boolean) -> ())
+	self:_present(DUMMY_KEY, buildDummy, color, onDone)
 end
 
 function PreviewRig:hide()

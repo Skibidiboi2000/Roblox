@@ -256,6 +256,7 @@ function ShowcaseChamber.new()
 	buildFlags(model)
 	self.rig = PreviewRig.new(model)
 	self.breakTweens = {}
+	self.flashTween = nil
 	self.shownKey = nil
 
 	applyLighting()
@@ -309,6 +310,11 @@ function ShowcaseChamber:showIdle()
 	self.shownKey = nil
 	self.rig:hide()
 	self:_resetGlass()
+	if self.flashTween then
+		self.flashTween:Cancel()
+		self.flashTween = nil
+	end
+	self.portalLight.Brightness = PORTAL_BRIGHTNESS
 end
 
 -- Breaks the glass and shows the character: the avatar when a userId is set (or the R15 dummy
@@ -323,21 +329,32 @@ function ShowcaseChamber:showCharacter(character, skin)
 	self:_breakGlass()
 
 	local userId = skin.userId or character.userId
+	-- If even the dummy cannot be built, clear the key so picking the character again retries.
+	local function showDummy()
+		self.rig:showDummy(skin.color, function(dummyShown)
+			if not dummyShown then
+				self.shownKey = nil
+			end
+		end)
+	end
 	if userId then
 		self.rig:showAvatar(userId, function(avatarShown)
 			if not avatarShown then
-				self.rig:showDummy(skin.color)
+				showDummy()
 			end
 		end)
 	else
-		self.rig:showDummy(skin.color)
+		showDummy()
 	end
 end
 
 function ShowcaseChamber:flash()
 	self.portalLight.Brightness = PORTAL_BRIGHTNESS * 3
-	local tween = TweenService:Create(self.portalLight, TweenInfo.new(0.6), { Brightness = PORTAL_BRIGHTNESS })
-	tween:Play()
+	if self.flashTween then
+		self.flashTween:Cancel()
+	end
+	self.flashTween = TweenService:Create(self.portalLight, TweenInfo.new(0.6), { Brightness = PORTAL_BRIGHTNESS })
+	self.flashTween:Play()
 end
 
 return ShowcaseChamber
