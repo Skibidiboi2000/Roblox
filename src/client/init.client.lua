@@ -16,6 +16,7 @@ local UiSounds = require(script:WaitForChild("UiSounds"))
 local remote = ReplicatedStorage:WaitForChild("ConfirmSelection")
 local player = Players.LocalPlayer
 local random = Random.new()
+local NO_SKINS = {}
 
 ScreenSetup.start()
 
@@ -47,16 +48,20 @@ end
 local function refresh()
 	local character = state:selectedCharacter()
 	local skin = state:selectedSkin()
-	ui:setSelected(state.index)
+	ui:setSelected(if character then state.index else nil)
 	ui:setFavoriteId(state.favoriteId)
 	ui:setFavorite(state:isFavoriteSelected())
 	ui:setLocked(readLockedCharacters())
 	ui:setIntro(character)
-	ui:setSkins(character.skins)
-	ui:setSelectedSkin(skin.name)
+	ui:setSkins(if character then character.skins else NO_SKINS)
+	ui:setSelectedSkin(if skin then skin.name else nil)
 	ui:setMute(state.muted)
 	sounds:setMuted(state.muted)
-	chamber:showCharacter(character, skin)
+	if character then
+		chamber:showCharacter(character, skin)
+	else
+		chamber:showIdle()
+	end
 end
 
 -- Wraps a state change so every UI action plays the click and redraws.
@@ -92,8 +97,11 @@ ui.handlers.onFavorite = clickThen(function()
 	state:toggleFavorite()
 end)
 ui.handlers.onConfirm = function()
-	sounds:playClick()
 	local character = state:selectedCharacter()
+	if not character then
+		return
+	end
+	sounds:playClick()
 	if state:isSelectedLocked() then
 		MarketplaceService:PromptGamePassPurchase(player, character.gamepassId)
 		return

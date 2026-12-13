@@ -5,8 +5,32 @@ local SelectionState = require("../src/shared/SelectionState")
 local count = #catalog.characters
 local state = SelectionState.new(catalog)
 
+-- nothing is selected until the player picks
+assert(state.hasSelection == false, "starts with no selection")
+assert(state:selectedCharacter() == nil, "no selected character at start")
+assert(state:selectedSkin() == nil, "no selected skin at start")
+assert(not state:isFavoriteSelected() and not state:isSelectedLocked(), "no favorite or lock without a selection")
+state:toggleFavorite()
+assert(state.favoriteId == nil, "favorite needs a selection")
+state:select(3)
+assert(state.hasSelection and state.index == 3, "select creates a selection")
+state:clearSelection()
+assert(not state.hasSelection and state:selectedCharacter() == nil, "clearSelection removes it")
+state:step(1)
+assert(state.hasSelection and state.index == 1, "first step forward picks the first character")
+state:clearSelection()
+state:step(-1)
+assert(state.index == count, "first step back picks the last character")
+state:clearSelection()
+state:selectRandom(function(maxPick)
+	assert(maxPick == count, "first random pick can be any character")
+	return 4
+end)
+assert(state.hasSelection and state.index == 4, "first random pick sets the selection")
+state:clearSelection()
+
 -- index
-assert(state.index == 1, "starts on the first character")
+state:select(1)
 state:step(-1)
 assert(state.index == count, "step back wraps to the last character")
 state:step(1)

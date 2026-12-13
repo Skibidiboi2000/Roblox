@@ -49,7 +49,7 @@ function SelectionUI.new(catalog)
 	return self
 end
 
-function SelectionUI:setSelected(index: number)
+function SelectionUI:setSelected(index: number?)
 	self.carousel:setSelected(index)
 end
 
@@ -69,7 +69,7 @@ function SelectionUI:setSkins(skins)
 	self.skins:setSkins(skins)
 end
 
-function SelectionUI:setSelectedSkin(name: string)
+function SelectionUI:setSelectedSkin(name: string?)
 	self.skins:setSelectedSkin(name)
 end
 

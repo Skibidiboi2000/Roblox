@@ -112,7 +112,7 @@ function Carousel.new(parent: Instance, catalog, handlers)
 	local self = setmetatable({}, Carousel)
 	self.root = parent
 	self.catalog = catalog
-	self.selectedIndex = 1
+	self.selectedIndex = nil -- nothing is selected until the player picks a character
 	self.layout = nil
 
 	self.bar = Instance.new("Frame")
@@ -190,13 +190,14 @@ end
 function Carousel:_scrollToSelected()
 	-- AbsoluteSize is 0 until the GUI lays out, and scrolling then would jump to the canvas end.
 	local viewportWidth = self.root.AbsoluteSize.X
-	if viewportWidth > 0 then
+	if viewportWidth > 0 and self.selectedIndex then
 		local scrollX = CarouselLayout.scrollX(self.selectedIndex, self.layout, viewportWidth)
 		self.scroll.CanvasPosition = Vector2.new(scrollX, 0)
 	end
 end
 
-function Carousel:setSelected(index: number)
+-- index is nil when nothing is selected.
+function Carousel:setSelected(index: number?)
 	self.selectedIndex = index
 	for i, cell in self.cells do
 		cell.ring.Visible = (i == index)

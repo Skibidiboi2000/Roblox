@@ -25,13 +25,4 @@ local again = RiftLayout.shards(7, 28, RADIUS)
 assert(again[5].x == shards[5].x and again[5].roll == shards[5].roll, "deterministic")
 assert(RiftLayout.shards(8, 28, RADIUS)[5].x ~= shards[5].x, "seed changes the layout")
 
-local cracks = RiftLayout.cracks(7, 14, RADIUS)
-assert(#cracks == 14, "crack count")
-for _, crack in cracks do
-	assert(crack.angle >= 0 and crack.angle < 360, "crack angle")
-	assert(crack.innerRadius >= RADIUS * 0.25 - 1e-9 and crack.innerRadius <= RADIUS * 0.5 + 1e-9, "crack start")
-	assert(crack.outerRadius >= RADIUS and crack.outerRadius <= RADIUS * 1.4 + 1e-9, "crack end")
-	assert(crack.outerRadius > crack.innerRadius, "crack has length")
-end
-
 print("rift ok")

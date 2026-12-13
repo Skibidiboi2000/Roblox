@@ -1,6 +1,6 @@
--- 3D showcase: a glowing dimension rift behind broken glass, picture flags on the pillars,
--- and the selected character standing in front. No animation, everything is static.
--- shortcut: the mannequin stands in for characters that have no userId.
+-- 3D showcase: a pane of glass in front of a glowing dimension rift, picture flags on the pillars,
+-- and the selected character standing in front. The glass is intact until a character is picked,
+-- then it cracks outward and shards burst from it.
 
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
@@ -14,18 +14,36 @@ local PORTAL_BRIGHTNESS = 6
 
 local RIFT_CENTER = Vector3.new(0, 5, -3)
 local RIFT_RADIUS = 4.3
-local RIFT_SEED = 20261213
-local SHARD_COUNT = 28
-local CRACK_COUNT = 14
 
--- Picture hung over each pillar (uploaded copy of assets/portal-board.png, 405x720).
+-- The glass pane sits between the rift and the character.
+local GLASS_CENTER = Vector3.new(0, 5.5, -2.5)
+local GLASS_SIZE = 11
+local GLASS_COLOR = Color3.fromRGB(190, 230, 255)
+local GLASS_TRANSPARENCY = 0.8
+local GLASS_FRAME_WIDTH = 0.3
+
+-- Cracked glass picture, a white-on-transparent version of assets/broken-glass.png.
+local CRACK_IMAGE_ID = "rbxassetid://83472866224951"
+local CRACK_START_SCALE = 0.7
+local CRACK_TIME = 0.3
+
+local SHARD_SEED = 20261213
+local SHARD_COUNT = 28
+local SHARD_RING_RADIUS = 4.5
+local SHARD_TRANSPARENCY = 0.35
+local SHARD_TIME = 0.5
+
+-- Picture hung over each pillar, covering the glowing tube from base to cap. The 405x720
+-- picture is cropped to a strip around the man.
 local FLAG_IMAGE_ID = "rbxassetid://121929675964482"
-local FLAG_WIDTH = 2.4
-local FLAG_HEIGHT = FLAG_WIDTH * 720 / 405
+local FLAG_CROP_X = 75
+local FLAG_CROP_WIDTH = 210
+local FLAG_IMAGE_HEIGHT = 720
+local FLAG_HEIGHT = 10
+local FLAG_WIDTH = FLAG_HEIGHT * FLAG_CROP_WIDTH / FLAG_IMAGE_HEIGHT
 
 local DARK_STEEL = Color3.fromRGB(34, 42, 50)
 local CYAN = Color3.fromRGB(30, 200, 215)
-local GLASS_COLOR = Color3.fromRGB(190, 230, 255)
 
 -- Concentric discs from the outside in. Neon plus bloom turns them into a glowing core.
 local RIFT_RINGS = {
@@ -58,6 +76,21 @@ local function addGlow(parent: Instance, color: Color3, brightness: number, rang
 	light.Range = range
 	light.Parent = parent
 	return light
+end
+
+-- The camera looks down -Z, so the face a viewer sees is the Back face.
+local function addPicture(part: Part, imageId: string): ImageLabel
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = Enum.NormalId.Back
+	surface.LightInfluence = 0
+	surface.Parent = part
+
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Image = imageId
+	image.Size = UDim2.new(1, 0, 1, 0)
+	image.Parent = surface
+	return image
 end
 
 local function buildWalls(model: Model)
@@ -95,40 +128,78 @@ local function buildRiftCore(model: Model): PointLight
 	return addGlow(innermostDisc, Color3.fromRGB(200, 220, 255), PORTAL_BRIGHTNESS, 40)
 end
 
--- Triangular glass shards around the rim. A wedge's triangle lies in its Y/Z plane, so the
--- final 90 degree turn about Y puts that triangle facing the camera before the random roll and tilt.
+-- Intact pane plus the cracked-glass picture in front of it. The picture starts invisible and small.
+-- It lives on its own invisible part because a SurfaceGui on the glass material itself does not draw.
+local function buildGlass(model: Model): ImageLabel
+	local pane = makePart(
+		"GlassPane",
+		Vector3.new(GLASS_SIZE, GLASS_SIZE, 0.1),
+		CFrame.new(GLASS_CENTER),
+		GLASS_COLOR, Enum.Material.Glass, model
+	)
+	pane.Transparency = GLASS_TRANSPARENCY
+	pane.Reflectance = 0.1
+
+	local crackCanvas = makePart(
+		"GlassCracks",
+		Vector3.new(GLASS_SIZE, GLASS_SIZE, 0.02),
+		CFrame.new(GLASS_CENTER + Vector3.new(0, 0, 0.08)),
+		GLASS_COLOR, Enum.Material.SmoothPlastic, model
+	)
+	crackCanvas.Transparency = 1
+
+	local crackImage = addPicture(crackCanvas, CRACK_IMAGE_ID)
+	crackImage.AnchorPoint = Vector2.new(0.5, 0.5)
+	crackImage.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+	-- A thin steel frame so the intact pane reads as a window.
+	local halfSize = GLASS_SIZE / 2
+	for _, side in { -1, 1 } do
+		makePart(
+			"GlassFrameSide",
+			Vector3.new(GLASS_FRAME_WIDTH, GLASS_SIZE + 2 * GLASS_FRAME_WIDTH, 0.3),
+			CFrame.new(GLASS_CENTER + Vector3.new(side * (halfSize + GLASS_FRAME_WIDTH / 2), 0, 0)),
+			DARK_STEEL, Enum.Material.Metal, model
+		)
+		makePart(
+			"GlassFrameEdge",
+			Vector3.new(GLASS_SIZE, GLASS_FRAME_WIDTH, 0.3),
+			CFrame.new(GLASS_CENTER + Vector3.new(0, side * (halfSize + GLASS_FRAME_WIDTH / 2), 0)),
+			DARK_STEEL, Enum.Material.Metal, model
+		)
+	end
+	return crackImage
+end
+
+-- Triangular glass shards. Each starts invisible at the middle of the pane and flies out to its
+-- place. A wedge's triangle lies in its Y/Z plane, so the final 90 degree turn about Y puts that
+-- triangle facing the camera before the random roll and tilt.
 local function buildShards(model: Model)
-	for index, shard in RiftLayout.shards(RIFT_SEED, SHARD_COUNT, RIFT_RADIUS) do
+	local shards = {}
+	for index, shard in RiftLayout.shards(SHARD_SEED, SHARD_COUNT, SHARD_RING_RADIUS) do
+		local finalCFrame = CFrame.new(GLASS_CENTER + Vector3.new(shard.x, shard.y, shard.depth))
+			* CFrame.Angles(0, 0, math.rad(shard.roll))
+			* CFrame.Angles(math.rad(shard.tiltX), math.rad(shard.tiltY), 0)
+			* CFrame.Angles(0, math.rad(90), 0)
+
 		local wedge = Instance.new("WedgePart")
 		wedge.Name = "GlassShard" .. index
 		wedge.Anchored = true
 		wedge.CanCollide = false
 		wedge.Size = Vector3.new(0.06, shard.height, shard.width)
-		wedge.CFrame = CFrame.new(RIFT_CENTER + Vector3.new(shard.x, shard.y, shard.depth))
-			* CFrame.Angles(0, 0, math.rad(shard.roll))
-			* CFrame.Angles(math.rad(shard.tiltX), math.rad(shard.tiltY), 0)
-			* CFrame.Angles(0, math.rad(90), 0)
 		wedge.Color = GLASS_COLOR
 		wedge.Material = Enum.Material.Glass
-		wedge.Transparency = 0.35
 		wedge.Reflectance = 0.15
+		wedge.Transparency = 1
 		wedge.Parent = model
-	end
-end
 
-local function buildCracks(model: Model)
-	for index, crack in RiftLayout.cracks(RIFT_SEED + 1, CRACK_COUNT, RIFT_RADIUS) do
-		local angle = math.rad(crack.angle)
-		local length = crack.outerRadius - crack.innerRadius
-		local middle = (crack.innerRadius + crack.outerRadius) / 2
-		makePart(
-			"GlassCrack" .. index,
-			Vector3.new(length, 0.07, 0.05),
-			CFrame.new(RIFT_CENTER + Vector3.new(math.cos(angle) * middle, math.sin(angle) * middle, 0.25))
-				* CFrame.Angles(0, 0, angle),
-			Color3.new(1, 1, 1), Enum.Material.Neon, model
-		)
+		table.insert(shards, {
+			part = wedge,
+			finalCFrame = finalCFrame,
+			startCFrame = CFrame.new(GLASS_CENTER + Vector3.new(0, 0, shard.depth)) * finalCFrame.Rotation,
+		})
 	end
+	return shards
 end
 
 local function buildPillars(model: Model)
@@ -141,51 +212,20 @@ local function buildPillars(model: Model)
 	end
 end
 
--- One picture flag per pillar, hung from a thin bar in front of the glowing tube.
+-- One picture flag per pillar, in front of the base, collar and cap so it covers the whole column.
 local function buildFlags(model: Model)
-	local flagCenterY = 6
 	for _, x in { -8.8, 8.8 } do
 		local flag = makePart(
 			"PillarFlag",
 			Vector3.new(FLAG_WIDTH, FLAG_HEIGHT, 0.05),
-			CFrame.new(x, flagCenterY, -2.4),
+			CFrame.new(x, 6, -1.8),
 			Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, model
 		)
-
-		-- The camera looks down -Z, so the visible face is the Back face.
-		local surface = Instance.new("SurfaceGui")
-		surface.Face = Enum.NormalId.Back
-		surface.LightInfluence = 0
-		surface.Parent = flag
-
-		local image = Instance.new("ImageLabel")
-		image.Size = UDim2.new(1, 0, 1, 0)
-		image.BackgroundTransparency = 1
-		image.Image = FLAG_IMAGE_ID
-		image.Parent = surface
-
-		makePart(
-			"FlagBar",
-			Vector3.new(FLAG_WIDTH + 0.4, 0.15, 0.15),
-			CFrame.new(x, flagCenterY + FLAG_HEIGHT / 2 + 0.08, -2.4),
-			DARK_STEEL, Enum.Material.Metal, model
-		)
+		local image = addPicture(flag, FLAG_IMAGE_ID)
+		image.ScaleType = Enum.ScaleType.Stretch
+		image.ImageRectOffset = Vector2.new(FLAG_CROP_X, 0)
+		image.ImageRectSize = Vector2.new(FLAG_CROP_WIDTH, FLAG_IMAGE_HEIGHT)
 	end
-end
-
-local function buildMannequin(model: Model)
-	local gray = Color3.fromRGB(120, 120, 130)
-	local function limb(name: string, size: Vector3, position: Vector3): Part
-		return makePart(name, size, CFrame.new(position), gray, Enum.Material.SmoothPlastic, model)
-	end
-	return {
-		Head = limb("Head", Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 5.1, 0)),
-		Torso = limb("Torso", Vector3.new(1.6, 2, 0.9), Vector3.new(0, 3.5, 0)),
-		ArmL = limb("ArmL", Vector3.new(0.5, 1.8, 0.5), Vector3.new(-1.1, 3.6, 0)),
-		ArmR = limb("ArmR", Vector3.new(0.5, 1.8, 0.5), Vector3.new(1.1, 3.6, 0)),
-		LegL = limb("LegL", Vector3.new(0.6, 2.4, 0.6), Vector3.new(-0.45, 1.3, 0)),
-		LegR = limb("LegR", Vector3.new(0.6, 2.4, 0.6), Vector3.new(0.45, 1.3, 0)),
-	}
 end
 
 -- Dark ambient light plus bloom so the neon parts glow.
@@ -210,45 +250,88 @@ function ShowcaseChamber.new()
 
 	buildWalls(model)
 	self.portalLight = buildRiftCore(model)
-	buildShards(model)
-	buildCracks(model)
+	self.crackImage = buildGlass(model)
+	self.shards = buildShards(model)
 	buildPillars(model)
 	buildFlags(model)
-	self.mannequin = buildMannequin(model)
 	self.rig = PreviewRig.new(model)
+	self.breakTweens = {}
 	self.shownKey = nil
 
 	applyLighting()
 	model.Parent = workspace
 	self.model = model
+	self:_resetGlass()
 	return self
 end
 
-function ShowcaseChamber:_setMannequinVisible(visible: boolean)
-	for _, part in self.mannequin do
-		part.Transparency = if visible then 0 else 1
+-- Puts the glass back to intact: no cracks, shards hidden at the middle.
+function ShowcaseChamber:_resetGlass()
+	for _, tween in self.breakTweens do
+		tween:Cancel()
+	end
+	self.breakTweens = {}
+
+	self.crackImage.ImageTransparency = 1
+	self.crackImage.Size = UDim2.new(CRACK_START_SCALE, 0, CRACK_START_SCALE, 0)
+	for _, shard in self.shards do
+		shard.part.Transparency = 1
+		shard.part.CFrame = shard.startCFrame
 	end
 end
 
--- Shows the character's avatar in front of the rift, or the mannequin tinted with the skin
--- color when no avatar is set. Calling it again with the same character and skin does nothing.
+-- Cracks spread across the pane while the shards fly out, and the rift flashes.
+function ShowcaseChamber:_breakGlass()
+	self:_resetGlass()
+
+	local crackInfo = TweenInfo.new(CRACK_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	table.insert(self.breakTweens, TweenService:Create(self.crackImage, crackInfo, {
+		ImageTransparency = 0,
+		Size = UDim2.new(1, 0, 1, 0),
+	}))
+
+	local shardInfo = TweenInfo.new(SHARD_TIME, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	for _, shard in self.shards do
+		table.insert(self.breakTweens, TweenService:Create(shard.part, shardInfo, {
+			CFrame = shard.finalCFrame,
+			Transparency = SHARD_TRANSPARENCY,
+		}))
+	end
+
+	for _, tween in self.breakTweens do
+		tween:Play()
+	end
+	self:flash()
+end
+
+-- Nothing selected: intact glass and no character.
+function ShowcaseChamber:showIdle()
+	self.shownKey = nil
+	self.rig:hide()
+	self:_resetGlass()
+end
+
+-- Breaks the glass and shows the character: the avatar when a userId is set (or the R15 dummy
+-- if it cannot load), otherwise the R15 dummy painted with the skin color.
+-- Calling it again with the same character and skin does nothing.
 function ShowcaseChamber:showCharacter(character, skin)
 	local key = character.id .. "/" .. skin.name
 	if key == self.shownKey then
 		return
 	end
 	self.shownKey = key
-
-	for _, part in self.mannequin do
-		part.Color = skin.color
-	end
+	self:_breakGlass()
 
 	local userId = skin.userId or character.userId
-	-- With a userId the mannequin stays hidden while the avatar downloads.
-	self:_setMannequinVisible(userId == nil)
-	self.rig:show(userId, function(avatarShown)
-		self:_setMannequinVisible(not avatarShown)
-	end)
+	if userId then
+		self.rig:showAvatar(userId, function(avatarShown)
+			if not avatarShown then
+				self.rig:showDummy(skin.color)
+			end
+		end)
+	else
+		self.rig:showDummy(skin.color)
+	end
 end
 
 function ShowcaseChamber:flash()

@@ -61,7 +61,7 @@ function SkinsPanel:setSkins(skins)
 	end
 end
 
-function SkinsPanel:setSelectedSkin(name: string)
+function SkinsPanel:setSelectedSkin(name: string?)
 	for rowName, row in self.rows do
 		local isSelected = rowName == name
 		row.BackgroundTransparency = if isSelected then 0.5 else 1

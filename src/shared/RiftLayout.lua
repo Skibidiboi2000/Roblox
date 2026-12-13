@@ -1,4 +1,4 @@
--- Deterministic positions for the broken-glass shards and cracks around the dimension rift.
+-- Deterministic positions for the broken-glass shards that burst out of the rift.
 -- Pure math with a seeded generator so the rift looks the same every run and runs under lune.
 -- Coordinates are studs relative to the rift center, angles are degrees.
 
@@ -37,20 +37,6 @@ function RiftLayout.shards(seed: number, count: number, riftRadius: number)
 		})
 	end
 	return shards
-end
-
--- Cracks run from near the center out past the rim, like lines radiating from an impact.
-function RiftLayout.cracks(seed: number, count: number, riftRadius: number)
-	local nextRandom = makeRandom(seed)
-	local cracks = {}
-	for index = 1, count do
-		table.insert(cracks, {
-			angle = ((index - 1) + nextRandom() * 0.8) / count * 360,
-			innerRadius = riftRadius * (0.25 + nextRandom() * 0.25),
-			outerRadius = riftRadius * (1 + nextRandom() * 0.4),
-		})
-	end
-	return cracks
 end
 
 return RiftLayout

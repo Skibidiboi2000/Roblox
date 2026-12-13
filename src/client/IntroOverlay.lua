@@ -5,7 +5,7 @@ local Widgets = require(script.Parent:WaitForChild("Widgets"))
 local IntroOverlay = {}
 IntroOverlay.__index = IntroOverlay
 
-local TITLE_LIGHTEN = 0.25 -- titles are lightened toward white so dark accents stay readable
+local TITLE_LIGHTEN = 0.5 -- titles are lightened toward white so dark accents stay readable
 
 function IntroOverlay.new(parent: Instance)
 	local self = setmetatable({}, IntroOverlay)
@@ -20,7 +20,12 @@ function IntroOverlay.new(parent: Instance)
 	return self
 end
 
+-- character is nil when nothing is selected.
 function IntroOverlay:show(character)
+	if not character then
+		self.title.Text = ""
+		return
+	end
 	self.title.Text = character.name
 	self.title.TextColor3 = character.accent:Lerp(Color3.new(1, 1, 1), TITLE_LIGHTEN)
 end
