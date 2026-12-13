@@ -63,4 +63,25 @@ state:setOwnedPasses({})
 lockable.gamepassId = nil
 assert(not state:isSelectedLocked(), "free character is not locked")
 
+-- random pick always moves to a different character
+local total = #catalog.characters
+state:select(1)
+state:selectRandom(function(n)
+	assert(n == total - 1, "pick range excludes the current character")
+	return 1
+end)
+assert(state.index == 2, "pick 1 moves one step forward")
+state:select(5)
+state:selectRandom(function(n)
+	return n
+end)
+assert(state.index == 4, "largest pick wraps to the character just before the current one")
+for current = 1, total do
+	state:select(current)
+	state:selectRandom(function(n)
+		return math.floor(n / 2) + 1
+	end)
+	assert(state.index ~= current, "random never lands on the current character")
+end
+
 print("state ok")

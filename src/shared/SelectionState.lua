@@ -61,4 +61,13 @@ function SelectionState:isSelectedLocked(): boolean
 	return self.catalog.isLocked(self:selectedCharacter(), self.ownedPasses)
 end
 
+-- pick(n) returns an integer in 1..n. The result is always a different character.
+function SelectionState:selectRandom(pick: (number) -> number)
+	local count = #self.catalog.characters
+	if count < 2 then
+		return
+	end
+	self:select(self.index + pick(count - 1))
+end
+
 return SelectionState
