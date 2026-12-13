@@ -886,11 +886,11 @@ git commit -m "feat: confirm selection remote with server-side validation"
 **Files:**
 - Any file the review flags
 
-- [ ] **Step 1: Dispatch a subagent to review the whole diff**
+- [x] **Step 1: Dispatch a subagent to review the whole diff**
 
 Give the reviewer: this plan, `git log --oneline`, and the full `src/` tree. Ask for: correctness bugs, Rojo file-type mistakes, client/server trust-boundary issues, and anything that breaks under the 12-character data set.
 
-- [ ] **Step 2: Fix findings, re-run the Studio checks (ALL TESTS PASSED + full click-through), commit**
+- [x] **Step 2: Fix findings, re-run the Studio checks (ALL TESTS PASSED + full click-through), commit**
 
 ```bash
 git add -A src
