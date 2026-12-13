@@ -813,7 +813,7 @@ git commit -m "feat: two-row character carousel with selection ring and scroll-i
 - Create logic in: `src/server/init.server.lua` (replace stub)
 - Modify: `src/client/init.client.lua` (fire remote on confirm)
 
-- [ ] **Step 1: Replace `src/server/init.server.lua`**
+- [x] **Step 1: Replace `src/server/init.server.lua`**
 
 ```lua
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -854,7 +854,7 @@ remote.OnServerEvent:Connect(function(player, charId, skinName)
 end)
 ```
 
-- [ ] **Step 2: Fire the remote from the client confirm handler in `src/client/init.client.lua`**
+- [x] **Step 2: Fire the remote from the client confirm handler in `src/client/init.client.lua`**
 
 ```lua
 local remote = ReplicatedStorage:WaitForChild("ConfirmSelection")
@@ -867,12 +867,12 @@ end
 
 (Place `local remote = ...` next to the other requires at the top of the file.)
 
-- [ ] **Step 3: Run in Studio and verify**
+- [x] **Step 3: Run in Studio and verify**
 
 Play in Studio.
 Expected: clicking `Confirm Selection` makes the portal flash bright then settle, and the Output (server side) prints e.g. `Player chose Detective (Pilot)`. Explorer on the Player shows attributes `chosenCharacter` / `chosenSkin`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/server/init.server.lua src/client/init.client.lua

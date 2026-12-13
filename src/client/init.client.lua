@@ -6,6 +6,8 @@ catalog.validate()
 local ShowcaseChamber = require(script:WaitForChild("ShowcaseChamber"))
 local SelectionUI = require(script:WaitForChild("SelectionUI"))
 
+local remote = ReplicatedStorage:WaitForChild("ConfirmSelection")
+
 local chamber = ShowcaseChamber.new()
 local ui = SelectionUI.new(catalog)
 
@@ -62,6 +64,7 @@ ui.handlers.onFavorite = function()
 end
 ui.handlers.onConfirm = function()
 	chamber:flash()
+	remote:FireServer(selectedChar().id, selectedSkin().name)
 end
 
 refresh()
