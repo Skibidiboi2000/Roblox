@@ -3,10 +3,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CharacterCatalog"))
 catalog.validate()
 
+local ScreenSetup = require(script:WaitForChild("ScreenSetup"))
 local ShowcaseChamber = require(script:WaitForChild("ShowcaseChamber"))
 local SelectionUI = require(script:WaitForChild("SelectionUI"))
 
 local remote = ReplicatedStorage:WaitForChild("ConfirmSelection")
+
+ScreenSetup.start()
 
 local chamber = ShowcaseChamber.new()
 local ui = SelectionUI.new(catalog)
