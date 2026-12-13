@@ -20,14 +20,14 @@ assert(state:selectedCharacter().id == "cadet", "selectedCharacter follows the i
 -- skins are remembered per character
 state:select(1)
 assert(state:selectedSkin().name == catalog.characters[1].skins[1].name, "default skin is the first")
-state:setSkin("Bones")
-assert(state:selectedSkin().name == "Bones", "setSkin applies")
+state:setSkin("Noir")
+assert(state:selectedSkin().name == "Noir", "setSkin applies")
 state:select(2)
 assert(state:selectedSkin().name == catalog.characters[2].skins[1].name, "other character keeps its default")
 state:select(1)
-assert(state:selectedSkin().name == "Bones", "first character remembers its skin")
+assert(state:selectedSkin().name == "Noir", "first character remembers its skin")
 state:setSkin("not-a-skin")
-assert(state:selectedSkin().name == "Bones", "unknown skin names are ignored")
+assert(state:selectedSkin().name == "Noir", "unknown skin names are ignored")
 
 -- favorite: one at a time
 assert(state.favoriteId == nil, "no favorite at start")

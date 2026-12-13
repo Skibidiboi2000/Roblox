@@ -4,84 +4,114 @@
 export type Skin = {
 	name: string,
 	color: Color3,
+	userId: number?, -- avatar shown for this skin, falls back to the character's userId
 }
 
 export type CharacterDef = {
 	id: string,
 	name: string,
-	accent: Color3, -- carousel ring + UI accent
-	portrait: string, -- rbxassetid:// decal for the carousel face, "" = initials placeholder
+	accent: Color3, -- title color, carousel ring and UI accent
+	portrait: string, -- rbxassetid:// decal for the carousel face, "" = headshot or initials
+	userId: number?, -- Roblox user whose avatar is the preview and headshot, nil = mannequin + initials
+	gamepassId: number?, -- nil = free, otherwise the pass that unlocks this character
 	skins: { Skin },
 }
 
-local function skin(name: string, color: Color3): Skin
-	return { name = name, color = color }
-end
-
--- Placeholder skin pool matching the reference screen; customize per character later.
-local SKINS = {
-	skin("Pilot", Color3.fromRGB(70, 90, 140)),
-	skin("Heisenburg", Color3.fromRGB(90, 140, 80)),
-	skin("Hazardous", Color3.fromRGB(200, 160, 40)),
-	skin("Joker", Color3.fromRGB(110, 70, 150)),
-	skin("Masuka", Color3.fromRGB(150, 90, 70)),
-	skin("Bones", Color3.fromRGB(220, 220, 220)),
+type CharacterSpec = {
+	id: string,
+	name: string,
+	accent: { number }, -- r, g, b
+	skins: { string },
+	userId: number?,
+	gamepassId: number?,
 }
 
-local function character(id: string, name: string, red: number, green: number, blue: number): CharacterDef
-	return { id = id, name = name, accent = Color3.fromRGB(red, green, blue), portrait = "", skins = SKINS }
+-- First skin is the accent color, later skins lighten toward white.
+local function buildSkins(accent: Color3, names: { string }): { Skin }
+	local skins = {}
+	for index, name in names do
+		table.insert(skins, { name = name, color = accent:Lerp(Color3.new(1, 1, 1), (index - 1) * 0.3) })
+	end
+	return skins
+end
+
+local function character(spec: CharacterSpec): CharacterDef
+	local accent = Color3.fromRGB(spec.accent[1], spec.accent[2], spec.accent[3])
+	return {
+		id = spec.id,
+		name = spec.name,
+		accent = accent,
+		portrait = "",
+		userId = spec.userId,
+		gamepassId = spec.gamepassId,
+		skins = buildSkins(accent, spec.skins),
+	}
 end
 
 local CharacterCatalog = {}
 
+-- Set userId on a character (or a skin) to use that Roblox user's avatar and headshot.
+-- Set gamepassId to lock a character behind a gamepass.
 CharacterCatalog.characters = {
-	character("detective", "Detective", 196, 154, 62),
-	character("cadet", "Cadet", 90, 160, 220),
-	character("gambler", "Gambler", 200, 60, 80),
-	character("medic", "Medic", 120, 220, 160),
-	character("brawler", "Brawler", 220, 130, 60),
-	character("courier", "Courier", 220, 200, 80),
-	character("strategist", "Strategist", 140, 110, 220),
-	character("warden", "Warden", 120, 130, 140),
-	character("marauder", "Marauder", 160, 60, 60),
-	character("scout", "Scout", 80, 200, 120),
-	character("engineer", "Engineer", 200, 170, 120),
-	character("sentinel", "Sentinel", 180, 180, 200),
-	character("ranger", "Ranger", 90, 170, 90),
-	character("hacker", "Hacker", 60, 220, 200),
-	character("chef", "Chef", 230, 230, 230),
-	character("samurai", "Samurai", 190, 50, 50),
-	character("mechanic", "Mechanic", 230, 150, 40),
-	character("pirate", "Pirate", 150, 100, 60),
-	character("ninja", "Ninja", 60, 60, 90),
-	character("wizard", "Wizard", 130, 90, 210),
-	character("knight", "Knight", 170, 180, 190),
-	character("archer", "Archer", 110, 180, 100),
-	character("rogue", "Rogue", 80, 80, 100),
-	character("monk", "Monk", 230, 170, 80),
-	character("aviator", "Aviator", 100, 160, 230),
-	character("diver", "Diver", 40, 150, 190),
-	character("racer", "Racer", 240, 70, 70),
-	character("astronaut", "Astronaut", 220, 220, 240),
-	character("jester", "Jester", 220, 90, 180),
-	character("gladiator", "Gladiator", 190, 140, 60),
-	character("alchemist", "Alchemist", 100, 200, 150),
-	character("bard", "Bard", 210, 120, 160),
-	character("hunter", "Hunter", 140, 110, 70),
-	character("oracle", "Oracle", 150, 130, 230),
-	character("titan", "Titan", 120, 130, 150),
-	character("phantom", "Phantom", 170, 170, 210),
+	character({ id = "detective", name = "Detective", accent = { 196, 154, 62 }, skins = { "Classic", "Noir", "Rookie" } }),
+	character({ id = "cadet", name = "Cadet", accent = { 90, 160, 220 }, skins = { "Rookie", "Veteran" } }),
+	character({ id = "gambler", name = "Gambler", accent = { 200, 60, 80 }, skins = { "Classic", "High Roller", "Bust" } }),
+	character({ id = "medic", name = "Medic", accent = { 120, 220, 160 }, skins = { "Field", "Surgeon" } }),
+	character({ id = "brawler", name = "Brawler", accent = { 220, 130, 60 }, skins = { "Classic", "Champion", "Underdog" } }),
+	character({ id = "courier", name = "Courier", accent = { 220, 200, 80 }, skins = { "Classic", "Express" } }),
+	character({ id = "strategist", name = "Strategist", accent = { 140, 110, 220 }, skins = { "Classic", "War Room" } }),
+	character({ id = "warden", name = "Warden", accent = { 120, 130, 140 }, skins = { "Classic", "Riot Gear" } }),
+	character({ id = "marauder", name = "Marauder", accent = { 160, 60, 60 }, skins = { "Raider", "Warlord" } }),
+	character({ id = "scout", name = "Scout", accent = { 80, 200, 120 }, skins = { "Classic", "Night Watch" } }),
+	character({ id = "engineer", name = "Engineer", accent = { 200, 170, 120 }, skins = { "Classic", "Overclocked" } }),
+	character({ id = "sentinel", name = "Sentinel", accent = { 180, 180, 200 }, skins = { "Classic", "Dawn" } }),
+	character({ id = "ranger", name = "Ranger", accent = { 90, 170, 90 }, skins = { "Classic", "Ghost" } }),
+	character({ id = "hacker", name = "Hacker", accent = { 60, 220, 200 }, skins = { "Classic", "Neon" } }),
+	character({ id = "chef", name = "Chef", accent = { 230, 230, 230 }, skins = { "Classic", "Head Chef" } }),
+	character({ id = "samurai", name = "Samurai", accent = { 190, 50, 50 }, skins = { "Classic", "Ronin" } }),
+	character({ id = "mechanic", name = "Mechanic", accent = { 230, 150, 40 }, skins = { "Classic", "Greaser" } }),
+	character({ id = "pirate", name = "Pirate", accent = { 150, 100, 60 }, skins = { "Classic", "Captain" } }),
+	character({ id = "ninja", name = "Ninja", accent = { 60, 60, 90 }, skins = { "Classic", "Crimson" } }),
+	character({ id = "wizard", name = "Wizard", accent = { 130, 90, 210 }, skins = { "Classic", "Archmage" } }),
+	character({ id = "knight", name = "Knight", accent = { 170, 180, 190 }, skins = { "Classic", "Paladin" } }),
+	character({ id = "archer", name = "Archer", accent = { 110, 180, 100 }, skins = { "Classic", "Hunter Green" } }),
+	character({ id = "rogue", name = "Rogue", accent = { 80, 80, 100 }, skins = { "Classic", "Shade" } }),
+	character({ id = "monk", name = "Monk", accent = { 230, 170, 80 }, skins = { "Classic", "Sunrise" } }),
+	character({ id = "aviator", name = "Aviator", accent = { 100, 160, 230 }, skins = { "Classic", "Ace" } }),
+	character({ id = "diver", name = "Diver", accent = { 40, 150, 190 }, skins = { "Classic", "Abyss" } }),
+	character({ id = "racer", name = "Racer", accent = { 240, 70, 70 }, skins = { "Classic", "Turbo" } }),
+	character({ id = "astronaut", name = "Astronaut", accent = { 220, 220, 240 }, skins = { "Classic", "Mission Patch" } }),
+	character({ id = "jester", name = "Jester", accent = { 220, 90, 180 }, skins = { "Classic", "Harlequin" } }),
+	character({ id = "gladiator", name = "Gladiator", accent = { 190, 140, 60 }, skins = { "Classic", "Champion" } }),
+	character({ id = "alchemist", name = "Alchemist", accent = { 100, 200, 150 }, skins = { "Classic", "Gold" } }),
+	character({ id = "bard", name = "Bard", accent = { 210, 120, 160 }, skins = { "Classic", "Troubadour" } }),
+	character({ id = "hunter", name = "Hunter", accent = { 140, 110, 70 }, skins = { "Classic", "Snowshoe" } }),
+	character({ id = "oracle", name = "Oracle", accent = { 150, 130, 230 }, skins = { "Classic", "Eclipse" } }),
+	character({ id = "titan", name = "Titan", accent = { 120, 130, 150 }, skins = { "Classic", "Ironclad" } }),
+	character({ id = "phantom", name = "Phantom", accent = { 170, 170, 210 }, skins = { "Classic", "Spectral" } }),
 }
+
+local function validateCharacter(c: CharacterDef, index: number)
+	assert(c.id and #c.id > 0, "character index " .. index .. " has no id")
+	assert(c.name and #c.name > 0, c.id .. " has no name")
+	assert(c.userId == nil or (type(c.userId) == "number" and c.userId > 0), c.id .. " has a bad userId")
+	assert(c.gamepassId == nil or (type(c.gamepassId) == "number" and c.gamepassId > 0), c.id .. " has a bad gamepassId")
+	assert(#c.skins >= 1, c.id .. " has no skins")
+
+	local seenSkinNames = {}
+	for _, s in c.skins do
+		assert(not seenSkinNames[s.name], c.id .. " has duplicate skin " .. s.name)
+		seenSkinNames[s.name] = true
+	end
+end
 
 function CharacterCatalog.validate()
 	assert(#CharacterCatalog.characters > 0, "catalog is empty")
 	local seenIds = {}
 	for i, c in CharacterCatalog.characters do
-		assert(c.id and #c.id > 0, "character index " .. i .. " has no id")
+		validateCharacter(c, i)
 		assert(not seenIds[c.id], "duplicate character id " .. c.id)
 		seenIds[c.id] = true
-		assert(c.name and #c.name > 0, "character index " .. i .. " has no name")
-		assert(#c.skins >= 1, c.id .. " has no skins")
 	end
 end
 
