@@ -51,14 +51,14 @@ Roblox/
 - Create: `src/client/SelectionUI.lua` (stub)
 - Create: `src/client/ShowcaseChamber.lua` (stub)
 
-- [ ] **Step 1: git init**
+- [x] **Step 1: git init**
 
 ```bash
 cd /Users/khangdeptrai/Desktop/Roblox
 git init
 ```
 
-- [ ] **Step 2: Create `default.project.json`**
+- [x] **Step 2: Create `default.project.json`**
 
 ```json
 {
@@ -84,14 +84,14 @@ git init
 }
 ```
 
-- [ ] **Step 3: Create `.gitignore`**
+- [x] **Step 3: Create `.gitignore`**
 
 ```
 out.rbxmx
 .DS_Store
 ```
 
-- [ ] **Step 4: Create stubs so `rojo build` has real sources**
+- [x] **Step 4: Create stubs so `rojo build` has real sources**
 
 `src/shared/CharacterCatalog.lua`:
 
@@ -123,17 +123,17 @@ return {}
 return {}
 ```
 
-- [ ] **Step 5: Build headless to verify the project file is valid**
+- [x] **Step 5: Build headless to verify the project file is valid**
 
 Run: `cd /Users/khangdeptrai/Desktop/Roblox && rojo build default.project.json -o out.rbxmx`
 Expected: exit code 0, `out.rbxmx` written. (No rojo errors about `$path`.)
 
-- [ ] **Step 6: Sync into Studio and run**
+- [x] **Step 6: Sync into Studio and run**
 
 Run `rojo serve default.project.json`, connect from the Studio Rojo plugin, press **Play**.
 Expected: Output shows `CLIENT SKELETON` and `SERVER SKELETON`. Explorer shows `ReplicatedStorage.Shared.CharacterCatalog` (ModuleScript), `ServerScriptService.Server` (Script), `StarterPlayerScripts.Client` (LocalScript) with the stub modules as children.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add default.project.json .gitignore src
@@ -148,7 +148,7 @@ git commit -m "chore: scaffold rojo project for character select"
 - Create: `src/client/Tests.client.lua`
 - Modify: `src/shared/CharacterCatalog.lua` (replace stub)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `src/client/Tests.client.lua` (Studio-only gate so it never runs in a live game):
 
@@ -184,12 +184,12 @@ end
 print("ALL TESTS PASSED")
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Play in Studio.
 Expected: Output error like `CharacterCatalog.lua:... attempt to call nil (validate)` — the stub returns `{}`, so `catalog.validate` is nil. That is the failing state we want.
 
-- [ ] **Step 3: Implement `src/shared/CharacterCatalog.lua` (replace stub)**
+- [x] **Step 3: Implement `src/shared/CharacterCatalog.lua` (replace stub)**
 
 ```lua
 --!strict
@@ -270,12 +270,12 @@ end
 return CharacterCatalog
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Play in Studio.
 Expected: Output contains exactly `ALL TESTS PASSED` and no errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/shared/CharacterCatalog.lua src/client/Tests.client.lua
@@ -290,7 +290,7 @@ git commit -m "feat: character catalog with data + pure index/skin helpers"
 - Modify: `src/client/ShowcaseChamber.lua` (replace stub)
 - Modify: `src/client/init.client.lua` (require + instantiate)
 
-- [ ] **Step 1: Implement `src/client/ShowcaseChamber.lua` (replace stub)**
+- [x] **Step 1: Implement `src/client/ShowcaseChamber.lua` (replace stub)**
 
 ```lua
 -- 3D showcase: dark room, bright portal glow, neon pillars, mannequin preview.
@@ -374,7 +374,7 @@ end
 return ShowcaseChamber
 ```
 
-- [ ] **Step 2: Wire it in `src/client/init.client.lua` (replace stub)**
+- [x] **Step 2: Wire it in `src/client/init.client.lua` (replace stub)**
 
 ```lua
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -388,12 +388,12 @@ local chamber = ShowcaseChamber.new()
 print("CHAMBER READY")
 ```
 
-- [ ] **Step 3: Run in Studio and verify visually**
+- [x] **Step 3: Run in Studio and verify visually**
 
 Play in Studio.
 Expected: Output shows `ALL TESTS PASSED` then `CHAMBER READY`. In the viewport: dark floor + back wall, a white glowing portal panel, two cyan neon pillars, and a grey blocky mannequin standing in front of the portal.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/client/ShowcaseChamber.lua src/client/init.client.lua
