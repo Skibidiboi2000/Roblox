@@ -1,0 +1,55 @@
+require("./shim")
+local catalog = require("../src/shared/CharacterCatalog")
+local SelectionState = require("../src/shared/SelectionState")
+
+local count = #catalog.characters
+local state = SelectionState.new(catalog)
+
+-- index
+assert(state.index == 1, "starts on the first character")
+state:step(-1)
+assert(state.index == count, "step back wraps to the last character")
+state:step(1)
+assert(state.index == 1, "step forward wraps to the first character")
+state:select(5)
+assert(state.index == 5, "select sets the index")
+state:select(count + 2)
+assert(state.index == 2, "select wraps past the end")
+assert(state:selectedCharacter().id == "cadet", "selectedCharacter follows the index")
+
+-- skins are remembered per character
+state:select(1)
+assert(state:selectedSkin().name == catalog.characters[1].skins[1].name, "default skin is the first")
+state:setSkin("Bones")
+assert(state:selectedSkin().name == "Bones", "setSkin applies")
+state:select(2)
+assert(state:selectedSkin().name == catalog.characters[2].skins[1].name, "other character keeps its default")
+state:select(1)
+assert(state:selectedSkin().name == "Bones", "first character remembers its skin")
+state:setSkin("not-a-skin")
+assert(state:selectedSkin().name == "Bones", "unknown skin names are ignored")
+
+-- favorite: one at a time
+assert(state.favoriteId == nil, "no favorite at start")
+state:select(1)
+state:toggleFavorite()
+assert(state.favoriteId == "detective", "favorite set")
+assert(state:isFavoriteSelected(), "selected character is the favorite")
+state:select(2)
+assert(not state:isFavoriteSelected(), "other character is not the favorite")
+state:toggleFavorite()
+assert(state.favoriteId == "cadet", "new favorite replaces the old one")
+state:select(1)
+assert(not state:isFavoriteSelected(), "old favorite is cleared")
+state:select(2)
+state:toggleFavorite()
+assert(state.favoriteId == nil, "toggling the favorite again clears it")
+
+-- mute
+assert(state.muted == false, "unmuted at start")
+state:toggleMute()
+assert(state.muted == true, "mute toggles on")
+state:toggleMute()
+assert(state.muted == false, "mute toggles off")
+
+print("state ok")
