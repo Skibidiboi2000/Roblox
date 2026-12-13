@@ -126,6 +126,10 @@ function SelectionUI:_buildSidePanels()
 end
 
 function SelectionUI:setSkins(skins: { any })
+	if self.lastSkins == skins then
+		return
+	end
+	self.lastSkins = skins
 	for _, b in self.skinGridBox:GetChildren() do
 		if b:IsA("TextButton") then
 			b:Destroy()
@@ -255,9 +259,12 @@ function SelectionUI:setSelected(index: number)
 	for i, cell in self.cells do
 		cell.ring.Visible = (i == index)
 	end
-	local col = (index - 1) % COLS
-	local targetX = math.max(0, GAP + col * (CELL + GAP) - self.scroll.AbsoluteSize.X / 2)
-	self.scroll.CanvasPosition = Vector2.new(targetX, 0)
+	-- skip scroll nudge pre-layout: AbsoluteSize is 0 until the GUI lays out
+	if self.scroll.AbsoluteSize.X > 0 then
+		local col = (index - 1) % COLS
+		local targetX = math.max(0, GAP + col * (CELL + GAP) - self.scroll.AbsoluteSize.X / 2)
+		self.scroll.CanvasPosition = Vector2.new(targetX, 0)
+	end
 end
 
 return SelectionUI
