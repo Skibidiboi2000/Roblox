@@ -408,7 +408,7 @@ git commit -m "feat: showcase chamber with portal glow and mannequin preview"
 - Modify: `src/client/SelectionUI.lua` (replace stub)
 - Modify: `src/client/init.client.lua` (create UI, wire handlers)
 
-- [ ] **Step 1: Implement `src/client/SelectionUI.lua` (replace stub)**
+- [x] **Step 1: Implement `src/client/SelectionUI.lua` (replace stub)**
 
 ```lua
 -- View layer for the selection screen. No state ownership: the controller
@@ -570,7 +570,7 @@ end
 return SelectionUI
 ```
 
-- [ ] **Step 2: Wire handlers in `src/client/init.client.lua`**
+- [x] **Step 2: Wire handlers in `src/client/init.client.lua`**
 
 Replace the `print("CHAMBER READY")` line with the state + wiring block (keep the requires above it):
 
@@ -635,12 +635,12 @@ refresh()
 
 Note: `ui:setSelected` does not exist yet (Task 5) — for this task add a temporary no-op at the top of SelectionUI: `function SelectionUI:setSelected() end`, and delete it in Task 5.
 
-- [ ] **Step 3: Run in Studio and verify**
+- [x] **Step 3: Run in Studio and verify**
 
 Play in Studio.
 Expected: top bar with `<<`, `Confirm Selection`, `>>`; left `Options` panel with two toggle buttons; right `Skins` panel with six skin buttons in a 2-column grid, first one highlighted. Clicking `>>` prints `SELECTED Cadet ...` in a loop that wraps to `Detective` after the 12th; `Mute`/`Favorite` labels toggle On/Off; skin buttons highlight when clicked and print `SELECTED ... <skin>`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/client/SelectionUI.lua src/client/init.client.lua

@@ -4,6 +4,60 @@ local catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("C
 catalog.validate()
 
 local ShowcaseChamber = require(script:WaitForChild("ShowcaseChamber"))
+local SelectionUI = require(script:WaitForChild("SelectionUI"))
 
 local chamber = ShowcaseChamber.new()
-print("CHAMBER READY")
+local ui = SelectionUI.new()
+
+local state = {
+	index = 1,
+	skin = {}, -- [charId] = skinName
+	muted = false,
+	favorite = false,
+}
+
+local function selectedChar()
+	return catalog.characters[state.index]
+end
+
+local function selectedSkin()
+	local c = selectedChar()
+	local name = state.skin[c.id] or c.skins[1].name
+	return catalog.findSkin(c, name) or c.skins[1]
+end
+
+local function refresh()
+	ui:setSelected(state.index)
+	ui:setSkins(selectedChar().skins)
+	ui:setSelectedSkin(selectedSkin().name)
+	ui:setMute(state.muted)
+	ui:setFavorite(state.favorite)
+	chamber:setSkin(selectedSkin().color)
+	print("SELECTED", selectedChar().name, selectedSkin().name)
+end
+
+ui.handlers.onPrev = function()
+	state.index = catalog.nextIndex(state.index, -1)
+	refresh()
+end
+ui.handlers.onNext = function()
+	state.index = catalog.nextIndex(state.index, 1)
+	refresh()
+end
+ui.handlers.onSkin = function(name)
+	state.skin[selectedChar().id] = name
+	refresh()
+end
+ui.handlers.onMute = function()
+	state.muted = not state.muted
+	refresh()
+end
+ui.handlers.onFavorite = function()
+	state.favorite = not state.favorite
+	refresh()
+end
+ui.handlers.onConfirm = function()
+	chamber:flash()
+end
+
+refresh()
