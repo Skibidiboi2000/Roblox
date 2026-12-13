@@ -134,4 +134,9 @@ function CharacterCatalog.findSkin(char: CharacterDef, name: string): Skin?
 	return nil
 end
 
+-- ownedPasses is a set of gamepass ids, [id] = true.
+function CharacterCatalog.isLocked(char: { gamepassId: number? }, ownedPasses: { [number]: boolean }): boolean
+	return char.gamepassId ~= nil and not ownedPasses[char.gamepassId]
+end
+
 return CharacterCatalog

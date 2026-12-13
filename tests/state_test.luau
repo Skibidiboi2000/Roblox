@@ -52,4 +52,15 @@ assert(state.muted == true, "mute toggles on")
 state:toggleMute()
 assert(state.muted == false, "mute toggles off")
 
+-- gamepass locks follow the owned set
+local lockable = catalog.characters[1]
+lockable.gamepassId = 99
+state:select(1)
+assert(state:isSelectedLocked(), "locked without the pass")
+state:setOwnedPasses({ [99] = true })
+assert(not state:isSelectedLocked(), "unlocked once owned")
+state:setOwnedPasses({})
+lockable.gamepassId = nil
+assert(not state:isSelectedLocked(), "free character is not locked")
+
 print("state ok")

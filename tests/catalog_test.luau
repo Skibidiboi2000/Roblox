@@ -38,4 +38,10 @@ assert(rejects(function(character) character.userId = -5 end), "negative userId"
 assert(rejects(function(character) character.gamepassId = 0 end), "zero gamepassId")
 assert(rejects(function(character) character.skins = { character.skins[1], character.skins[1] } end), "duplicate skin names")
 
+-- gamepass locks
+local passCharacter = { gamepassId = 42 }
+assert(catalog.isLocked(passCharacter, {}) == true, "locked without the pass")
+assert(catalog.isLocked(passCharacter, { [42] = true }) == false, "unlocked with the pass")
+assert(catalog.isLocked({}, {}) == false, "free characters are never locked")
+
 print("catalog ok")

@@ -11,6 +11,7 @@ function SelectionState.new(catalog)
 	self.skinByCharacter = {} -- [characterId] = skinName
 	self.muted = false
 	self.favoriteId = nil -- one favorite at a time
+	self.ownedPasses = {} -- set of gamepass ids, [id] = true
 	return self
 end
 
@@ -50,6 +51,14 @@ end
 
 function SelectionState:isFavoriteSelected(): boolean
 	return self.favoriteId == self:selectedCharacter().id
+end
+
+function SelectionState:setOwnedPasses(ownedPasses: { [number]: boolean })
+	self.ownedPasses = ownedPasses
+end
+
+function SelectionState:isSelectedLocked(): boolean
+	return self.catalog.isLocked(self:selectedCharacter(), self.ownedPasses)
 end
 
 return SelectionState
