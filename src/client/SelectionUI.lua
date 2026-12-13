@@ -6,6 +6,10 @@ local Players = game:GetService("Players")
 local SelectionUI = {}
 SelectionUI.__index = SelectionUI
 
+local CELL = 96 -- portrait size in px
+local GAP = 12  -- spacing between cells
+local COLS = 8  -- cells per row; 12 characters => two rows like the reference
+
 local function makeButton(name: string, text: string, size: UDim2, pos: UDim2, parent: Instance): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
@@ -38,7 +42,7 @@ local function makeHeader(text: string, parent: Instance): TextLabel
 	return h
 end
 
-function SelectionUI.new()
+function SelectionUI.new(catalog: { any })
 	local self = setmetatable({}, SelectionUI)
 	self.handlers = {}
 
@@ -50,6 +54,7 @@ function SelectionUI.new()
 
 	self:_buildTopBar()
 	self:_buildSidePanels()
+	self:_buildCarousel(catalog)
 	return self
 end
 
@@ -154,7 +159,105 @@ function SelectionUI:setFavorite(on: boolean)
 	self.favoriteButton.Text = on and "Favorite: On" or "Favorite: Off"
 end
 
--- Temporary no-op until Task 5 adds the carousel.
-function SelectionUI:setSelected() end
+function SelectionUI:_buildCarousel(catalog)
+	local barH = 2 * CELL + 3 * GAP + 24
+
+	local title = Instance.new("TextLabel")
+	title.Name = "CharactersTitle"
+	title.Text = "Characters"
+	title.Font = Enum.Font.Code
+	title.TextColor3 = Color3.fromRGB(235, 240, 245)
+	title.TextScaled = true
+	title.Size = UDim2.new(0, 200, 0, 28)
+	title.Position = UDim2.new(0.5, -100, 1, -barH - 32)
+	title.BackgroundTransparency = 1
+	title.Parent = self.root
+
+	local bar = Instance.new("Frame")
+	bar.Name = "CarouselBar"
+	bar.Size = UDim2.new(1, 0, 0, barH)
+	bar.Position = UDim2.new(0, 0, 1, 0)
+	bar.AnchorPoint = Vector2.new(0, 1)
+	bar.BackgroundColor3 = Color3.fromRGB(10, 12, 16)
+	bar.BackgroundTransparency = 0.2
+	bar.Parent = self.root
+
+	self.scroll = Instance.new("ScrollingFrame")
+	self.scroll.Name = "Scroll"
+	self.scroll.Size = UDim2.new(1, 0, 1, 0)
+	self.scroll.BackgroundTransparency = 1
+	self.scroll.ScrollBarThickness = 6
+	self.scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	self.scroll.Parent = bar
+
+	local rows = math.ceil(#catalog.characters / COLS)
+	self.content = Instance.new("Frame")
+	self.content.Name = "Content"
+	self.content.BackgroundTransparency = 1
+	self.content.Size = UDim2.new(0, COLS * (CELL + GAP) + GAP, 0, rows * (CELL + GAP) + GAP)
+	self.content.Parent = self.scroll
+	self.scroll.CanvasSize = UDim2.new(0, self.content.Size.X.Offset, 0, self.content.Size.Y.Offset)
+
+	self.cells = {}
+	for i, c in catalog.characters do
+		local col = (i - 1) % COLS
+		local row = math.floor((i - 1) / COLS)
+
+		local cell = Instance.new("Frame")
+		cell.Name = "Cell_" .. c.id
+		cell.Size = UDim2.new(0, CELL, 0, CELL)
+		cell.Position = UDim2.new(0, GAP + col * (CELL + GAP), 0, GAP + row * (CELL + GAP))
+		cell.BackgroundTransparency = 1
+		cell.Parent = self.content
+
+		local face = Instance.new("TextButton")
+		face.Name = "Face"
+		face.Size = UDim2.new(1, 0, 1, 0)
+		face.BackgroundColor3 = Color3.fromRGB(30, 34, 42)
+		face.Text = string.sub(c.name, 1, 1)
+		face.Font = Enum.Font.GothamBold
+		face.TextScaled = true
+		face.TextColor3 = c.accent
+		face.Parent = cell
+		Instance.new("UICorner").Parent = face
+
+		if c.portrait ~= "" then
+			local img = Instance.new("ImageLabel")
+			img.Size = UDim2.new(1, 0, 1, 0)
+			img.BackgroundTransparency = 1
+			img.Image = c.portrait
+			img.Parent = face
+			Instance.new("UICorner").Parent = img
+		end
+
+		local ring = Instance.new("Frame")
+		ring.Name = "Ring"
+		ring.Size = UDim2.new(0, CELL + 18, 0, CELL + 18)
+		ring.Position = UDim2.new(0, -9, 0, -9)
+		ring.BackgroundTransparency = 1
+		ring.Visible = false
+		ring.Parent = cell
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 3
+		stroke.Color = c.accent
+		stroke.Parent = ring
+		Instance.new("UICorner").Parent = ring
+
+		face.MouseButton1Click:Connect(function()
+			if self.handlers.onCharacter then self.handlers.onCharacter(i) end
+		end)
+
+		self.cells[i] = { ring = ring }
+	end
+end
+
+function SelectionUI:setSelected(index: number)
+	for i, cell in self.cells do
+		cell.ring.Visible = (i == index)
+	end
+	local col = (index - 1) % COLS
+	local targetX = math.max(0, GAP + col * (CELL + GAP) - self.scroll.AbsoluteSize.X / 2)
+	self.scroll.CanvasPosition = Vector2.new(targetX, 0)
+end
 
 return SelectionUI

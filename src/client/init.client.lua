@@ -7,7 +7,7 @@ local ShowcaseChamber = require(script:WaitForChild("ShowcaseChamber"))
 local SelectionUI = require(script:WaitForChild("SelectionUI"))
 
 local chamber = ShowcaseChamber.new()
-local ui = SelectionUI.new()
+local ui = SelectionUI.new(catalog)
 
 local state = {
 	index = 1,
@@ -36,6 +36,10 @@ local function refresh()
 	print("SELECTED", selectedChar().name, selectedSkin().name)
 end
 
+ui.handlers.onCharacter = function(i)
+	state.index = i
+	refresh()
+end
 ui.handlers.onPrev = function()
 	state.index = catalog.nextIndex(state.index, -1)
 	refresh()

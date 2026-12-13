@@ -655,7 +655,7 @@ git commit -m "feat: top bar, options panel and skins panel with controller wiri
 - Modify: `src/client/SelectionUI.lua` (add carousel, real `setSelected`)
 - Modify: `src/client/init.client.lua` (wire `onCharacter`)
 
-- [ ] **Step 1: Add carousel constants + builder to `src/client/SelectionUI.lua`**
+- [x] **Step 1: Add carousel constants + builder to `src/client/SelectionUI.lua`**
 
 Add near the top (after the `SelectionUI.__index` line):
 
@@ -778,7 +778,7 @@ function SelectionUI:setSelected(index: number)
 end
 ```
 
-- [ ] **Step 2: Change `SelectionUI.new()` call site in `src/client/init.client.lua`**
+- [x] **Step 2: Change `SelectionUI.new()` call site in `src/client/init.client.lua`**
 
 ```lua
 local ui = SelectionUI.new(catalog)
@@ -793,12 +793,12 @@ ui.handlers.onCharacter = function(i)
 end
 ```
 
-- [ ] **Step 3: Run in Studio and verify**
+- [x] **Step 3: Run in Studio and verify**
 
 Play in Studio.
 Expected: bottom dark bar with `Characters` title above it; 12 round portraits in two rows (initials in each character's accent color); a glowing ring around the selected portrait; clicking any portrait moves the ring and prints `SELECTED <name>`; `>>` also moves the ring and scrolls it into view; mannequin + portal tint change to the selected skin color on every selection.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/client/SelectionUI.lua src/client/init.client.lua
