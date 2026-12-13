@@ -17,6 +17,8 @@ local function hideDescendant(descendant: Instance)
 	if descendant:IsA("BasePart") then
 		descendant.Transparency = 1
 		descendant.CastShadow = false
+	elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
+		descendant.Transparency = 1
 	elseif descendant:IsA("ParticleEmitter") or descendant:IsA("Trail") or descendant:IsA("Beam")
 		or descendant:IsA("BillboardGui") or descendant:IsA("SurfaceGui") then
 		descendant.Enabled = false
