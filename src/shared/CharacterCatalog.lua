@@ -28,27 +28,58 @@ local SKINS = {
 	skin("Bones", Color3.fromRGB(220, 220, 220)),
 }
 
+local function character(id: string, name: string, red: number, green: number, blue: number): CharacterDef
+	return { id = id, name = name, accent = Color3.fromRGB(red, green, blue), portrait = "", skins = SKINS }
+end
+
 local CharacterCatalog = {}
 
 CharacterCatalog.characters = {
-	{ id = "detective", name = "Detective", accent = Color3.fromRGB(196, 154, 62), portrait = "", skins = SKINS },
-	{ id = "cadet", name = "Cadet", accent = Color3.fromRGB(90, 160, 220), portrait = "", skins = SKINS },
-	{ id = "gambler", name = "Gambler", accent = Color3.fromRGB(200, 60, 80), portrait = "", skins = SKINS },
-	{ id = "medic", name = "Medic", accent = Color3.fromRGB(120, 220, 160), portrait = "", skins = SKINS },
-	{ id = "brawler", name = "Brawler", accent = Color3.fromRGB(220, 130, 60), portrait = "", skins = SKINS },
-	{ id = "courier", name = "Courier", accent = Color3.fromRGB(220, 200, 80), portrait = "", skins = SKINS },
-	{ id = "strategist", name = "Strategist", accent = Color3.fromRGB(140, 110, 220), portrait = "", skins = SKINS },
-	{ id = "warden", name = "Warden", accent = Color3.fromRGB(120, 130, 140), portrait = "", skins = SKINS },
-	{ id = "marauder", name = "Marauder", accent = Color3.fromRGB(160, 60, 60), portrait = "", skins = SKINS },
-	{ id = "scout", name = "Scout", accent = Color3.fromRGB(80, 200, 120), portrait = "", skins = SKINS },
-	{ id = "engineer", name = "Engineer", accent = Color3.fromRGB(200, 170, 120), portrait = "", skins = SKINS },
-	{ id = "sentinel", name = "Sentinel", accent = Color3.fromRGB(180, 180, 200), portrait = "", skins = SKINS },
+	character("detective", "Detective", 196, 154, 62),
+	character("cadet", "Cadet", 90, 160, 220),
+	character("gambler", "Gambler", 200, 60, 80),
+	character("medic", "Medic", 120, 220, 160),
+	character("brawler", "Brawler", 220, 130, 60),
+	character("courier", "Courier", 220, 200, 80),
+	character("strategist", "Strategist", 140, 110, 220),
+	character("warden", "Warden", 120, 130, 140),
+	character("marauder", "Marauder", 160, 60, 60),
+	character("scout", "Scout", 80, 200, 120),
+	character("engineer", "Engineer", 200, 170, 120),
+	character("sentinel", "Sentinel", 180, 180, 200),
+	character("ranger", "Ranger", 90, 170, 90),
+	character("hacker", "Hacker", 60, 220, 200),
+	character("chef", "Chef", 230, 230, 230),
+	character("samurai", "Samurai", 190, 50, 50),
+	character("mechanic", "Mechanic", 230, 150, 40),
+	character("pirate", "Pirate", 150, 100, 60),
+	character("ninja", "Ninja", 60, 60, 90),
+	character("wizard", "Wizard", 130, 90, 210),
+	character("knight", "Knight", 170, 180, 190),
+	character("archer", "Archer", 110, 180, 100),
+	character("rogue", "Rogue", 80, 80, 100),
+	character("monk", "Monk", 230, 170, 80),
+	character("aviator", "Aviator", 100, 160, 230),
+	character("diver", "Diver", 40, 150, 190),
+	character("racer", "Racer", 240, 70, 70),
+	character("astronaut", "Astronaut", 220, 220, 240),
+	character("jester", "Jester", 220, 90, 180),
+	character("gladiator", "Gladiator", 190, 140, 60),
+	character("alchemist", "Alchemist", 100, 200, 150),
+	character("bard", "Bard", 210, 120, 160),
+	character("hunter", "Hunter", 140, 110, 70),
+	character("oracle", "Oracle", 150, 130, 230),
+	character("titan", "Titan", 120, 130, 150),
+	character("phantom", "Phantom", 170, 170, 210),
 }
 
 function CharacterCatalog.validate()
 	assert(#CharacterCatalog.characters > 0, "catalog is empty")
+	local seenIds = {}
 	for i, c in CharacterCatalog.characters do
 		assert(c.id and #c.id > 0, "character index " .. i .. " has no id")
+		assert(not seenIds[c.id], "duplicate character id " .. c.id)
+		seenIds[c.id] = true
 		assert(c.name and #c.name > 0, "character index " .. i .. " has no name")
 		assert(#c.skins >= 1, c.id .. " has no skins")
 	end
