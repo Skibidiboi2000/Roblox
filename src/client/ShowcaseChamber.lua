@@ -8,6 +8,16 @@ local TweenService = game:GetService("TweenService")
 local PORTAL_BRIGHTNESS = 6
 local SQRT2 = math.sqrt(2)
 
+-- Picture shown on the portal board (uploaded copy of assets/portal-board.png, 405x720).
+local PORTAL_IMAGE_ID = "rbxassetid://121929675964482"
+local PORTAL_IMAGE_SIZE = Vector2.new(405, 720)
+local PORTAL_WIDTH = 8.8
+local PORTAL_HEIGHT = 8.4
+local PORTAL_CHAMFER = 1.8
+local PORTAL_BOTTOM_Y = 0.8
+local PORTAL_Z = -3
+local PORTAL_THICKNESS = 0.3
+
 local STEEL = Color3.fromRGB(150, 165, 175)
 local DARK_STEEL = Color3.fromRGB(34, 42, 50)
 local CYAN = Color3.fromRGB(30, 200, 215)
@@ -96,6 +106,46 @@ local function buildWalls(model: Model)
 	end
 end
 
+-- Picture board inside the door frame. The two top corners are cut by steel squares
+-- rotated 45 degrees, the same shape the frame uses.
+local function buildPortalBoard(model: Model): PointLight
+	local board = makePart(
+		"PortalBoard",
+		Vector3.new(PORTAL_WIDTH, PORTAL_HEIGHT, PORTAL_THICKNESS),
+		CFrame.new(0, PORTAL_BOTTOM_Y + PORTAL_HEIGHT / 2, PORTAL_Z),
+		Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, model
+	)
+
+	-- The camera looks down -Z, so the visible face is the Back face.
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = Enum.NormalId.Back
+	surface.LightInfluence = 0
+	surface.Parent = board
+
+	-- Crop the portrait picture to the board's aspect ratio, keeping the top (the face).
+	local cropHeight = PORTAL_IMAGE_SIZE.X * PORTAL_HEIGHT / PORTAL_WIDTH
+	local image = Instance.new("ImageLabel")
+	image.Size = UDim2.new(1, 0, 1, 0)
+	image.BackgroundTransparency = 1
+	image.Image = PORTAL_IMAGE_ID
+	image.ScaleType = Enum.ScaleType.Stretch
+	image.ImageRectOffset = Vector2.new(0, 30)
+	image.ImageRectSize = Vector2.new(PORTAL_IMAGE_SIZE.X, cropHeight)
+	image.Parent = surface
+
+	local boardTop = PORTAL_BOTTOM_Y + PORTAL_HEIGHT
+	for _, side in { -1, 1 } do
+		makePart(
+			"PortalCornerMask",
+			Vector3.new(PORTAL_CHAMFER * SQRT2, PORTAL_CHAMFER * SQRT2, 0.05),
+			CFrame.new(side * PORTAL_WIDTH / 2, boardTop, PORTAL_Z + PORTAL_THICKNESS / 2 + 0.03) * CFrame.Angles(0, 0, math.rad(45)),
+			STEEL, Enum.Material.Metal, model
+		)
+	end
+
+	return addGlow(board, Color3.fromRGB(220, 235, 255), PORTAL_BRIGHTNESS, 40)
+end
+
 local function buildKeypad(model: Model)
 	makePart("KeypadPlate", Vector3.new(1.6, 2.2, 0.2), CFrame.new(-5.4, 5, -3), DARK_STEEL, Enum.Material.Metal, model)
 	for row = 0, 3 do
@@ -139,7 +189,8 @@ end
 local function applyLighting()
 	Lighting.Ambient = Color3.fromRGB(100, 118, 134)
 	Lighting.OutdoorAmbient = Color3.fromRGB(100, 118, 134)
-	Lighting.ClockTime = 0 -- night, so the default sun does not light the chamber
+	Lighting.ClockTime = 0
+	Lighting.Brightness = 0 -- no directional sun or moon light, only the ambient light and the chamber lights
 
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "ChamberBloom"
@@ -155,11 +206,10 @@ function ShowcaseChamber.new()
 	model.Name = "SelectionChamber"
 
 	buildWalls(model)
-	makeChamferedPanel("DoorFrame", 13, 11, 2.5, 0, -3.6, 1, STEEL, Enum.Material.Metal, model)
+	-- 11.5 tall so the portal's corner masks sit fully inside the frame outline.
+	makeChamferedPanel("DoorFrame", 13, 11.5, 2.5, 0, -3.6, 1, STEEL, Enum.Material.Metal, model)
 
-	-- The portal sits 0.25 studs in front of the frame face.
-	self.portalParts = makeChamferedPanel("Portal", 8.8, 8.4, 1.8, 0.8, -3, 0.3, Color3.new(1, 1, 1), Enum.Material.Neon, model)
-	self.portalLight = addGlow(self.portalParts[2], Color3.fromRGB(220, 235, 255), PORTAL_BRIGHTNESS, 40)
+	self.portalLight = buildPortalBoard(model)
 
 	buildKeypad(model)
 	buildPillars(model)
@@ -174,10 +224,6 @@ end
 function ShowcaseChamber:setSkin(color: Color3)
 	for _, part in self.mannequin do
 		part.Color = color
-	end
-	local portalColor = color:Lerp(Color3.new(1, 1, 1), 0.85)
-	for _, part in self.portalParts do
-		part.Color = portalColor
 	end
 end
 
