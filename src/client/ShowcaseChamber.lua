@@ -4,6 +4,7 @@
 
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
+local PreviewRig = require(script.Parent:WaitForChild("PreviewRig"))
 
 local PORTAL_BRIGHTNESS = 6
 local SQRT2 = math.sqrt(2)
@@ -214,6 +215,8 @@ function ShowcaseChamber.new()
 	buildKeypad(model)
 	buildPillars(model)
 	self.mannequin = buildMannequin(model)
+	self.rig = PreviewRig.new(model)
+	self.shownKey = nil
 
 	applyLighting()
 	model.Parent = workspace
@@ -221,10 +224,31 @@ function ShowcaseChamber.new()
 	return self
 end
 
-function ShowcaseChamber:setSkin(color: Color3)
+function ShowcaseChamber:_setMannequinVisible(visible: boolean)
 	for _, part in self.mannequin do
-		part.Color = color
+		part.Transparency = if visible then 0 else 1
 	end
+end
+
+-- Shows the character's avatar in front of the door, or the mannequin tinted with the skin
+-- color when no avatar is set. Calling it again with the same character and skin does nothing.
+function ShowcaseChamber:showCharacter(character, skin)
+	local key = character.id .. "/" .. skin.name
+	if key == self.shownKey then
+		return
+	end
+	self.shownKey = key
+
+	for _, part in self.mannequin do
+		part.Color = skin.color
+	end
+
+	local userId = skin.userId or character.userId
+	-- With a userId the mannequin stays hidden while the avatar downloads.
+	self:_setMannequinVisible(userId == nil)
+	self.rig:show(userId, function(avatarShown)
+		self:_setMannequinVisible(not avatarShown)
+	end)
 end
 
 function ShowcaseChamber:flash()

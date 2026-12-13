@@ -7,7 +7,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local CAMERA_CFRAME = CFrame.lookAt(Vector3.new(0, 6, 12), Vector3.new(0, 4, -3))
+local CAMERA_CFRAME = CFrame.lookAt(Vector3.new(0, 5.4, 6.5), Vector3.new(0, 4.6, -3))
 
 local ScreenSetup = {}
 

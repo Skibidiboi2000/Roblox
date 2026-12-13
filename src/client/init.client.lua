@@ -29,7 +29,7 @@ local function refresh()
 	ui:setSelectedSkin(skin.name)
 	ui:setMute(state.muted)
 	sounds:setMuted(state.muted)
-	chamber:setSkin(skin.color)
+	chamber:showCharacter(state:selectedCharacter(), skin)
 end
 
 -- Wraps a state change so every UI action plays the click and redraws.
