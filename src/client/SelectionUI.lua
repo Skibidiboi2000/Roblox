@@ -7,6 +7,7 @@ local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local OptionsPanel = require(script.Parent:WaitForChild("OptionsPanel"))
 local SkinsPanel = require(script.Parent:WaitForChild("SkinsPanel"))
 local Carousel = require(script.Parent:WaitForChild("Carousel"))
+local IntroOverlay = require(script.Parent:WaitForChild("IntroOverlay"))
 
 local SelectionUI = {}
 SelectionUI.__index = SelectionUI
@@ -40,6 +41,7 @@ function SelectionUI.new(catalog)
 	self.root = gui
 
 	buildVignette(gui)
+	self.intro = IntroOverlay.new(gui)
 	self.topBar = TopBar.new(gui, self.handlers)
 	self.options = OptionsPanel.new(gui, self.handlers)
 	self.skins = SkinsPanel.new(gui, self.handlers)
@@ -69,6 +71,10 @@ end
 
 function SelectionUI:setSelectedSkin(name: string)
 	self.skins:setSelectedSkin(name)
+end
+
+function SelectionUI:setIntro(character)
+	self.intro:show(character)
 end
 
 return SelectionUI
