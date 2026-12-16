@@ -40,6 +40,25 @@ MapLayout.ROCK_VARIANTS = 3
 MapLayout.MESA_VARIANTS = 1
 MapLayout.DEFAULT_SEED = 1216
 
+-- Gentle pockets near the valley edges where full-size (150-250 stud across)
+-- mesas sit on flat ground without overhanging steep hills. Checked against the
+-- live BattleGround terrain: at every scale 1.7-2.8 the terrain drops at most
+-- 18% of the mesa height (the scatter sink) across the whole footprint, every
+-- point keeps clear of the arena and stays inside the valley bounds.
+MapLayout.MESA_SITES = {
+	{ name = "South", x0 = -170, x1 = 170, z0 = -692, z1 = -638 },
+	{ name = "SouthWide", x0 = -190, x1 = 190, z0 = -668, z1 = -640 },
+	{ name = "East", x0 = 292, x1 = 316, z0 = -910, z1 = -848 },
+	{ name = "EastSouth", x0 = 292, x1 = 338, z0 = -870, z1 = -850 },
+	{ name = "EastNorth", x0 = 292, x1 = 304, z0 = -1070, z1 = -1040 },
+	{ name = "West", x0 = -352, x1 = -296, z0 = -920, z1 = -882 },
+	{ name = "WestNorth", x0 = -316, x1 = -292, z0 = -940, z1 = -904 },
+	{ name = "NorthWestA", x0 = -88, x1 = -60, z0 = -1308, z1 = -1290 },
+	{ name = "NorthWestB", x0 = -108, x1 = -84, z0 = -1318, z1 = -1298 },
+	{ name = "NorthWestC", x0 = -134, x1 = -118, z0 = -1334, z1 = -1318 },
+	{ name = "NorthEast", x0 = 124, x1 = 176, z0 = -1360, z1 = -1354 },
+}
+
 local ARENA = MapLayout.ARENA
 local HALF = ARENA.size / 2
 
@@ -152,12 +171,30 @@ local function fits(x: number, z: number, radius: number, placed: { any }): bool
 	return true
 end
 
+-- The rotated bounding box of a halfX x halfZ footprint at yaw must keep
+-- CLEAR_MARGIN from the arena.
+local function boxClearsArena(x: number, z: number, yaw: number, halfX: number, halfZ: number): boolean
+	local c = math.abs(math.cos(math.rad(yaw)))
+	local s = math.abs(math.sin(math.rad(yaw)))
+	local hx = halfX * c + halfZ * s
+	local hz = halfX * s + halfZ * c
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			if MapLayout.distanceToArena(x + sx * hx, z + sz * hz) < MapLayout.CLEAR_MARGIN then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 -- Deterministic scatter. Trees come in 3 clumps (2-4 trees, 8 total) whose centres
 -- are picked near the valley edges; trees sit 12-25 studs from their clump centre
 -- and each later tree also sits within 30 studs of a clump-mate, so the clump
--- really reads as a clump. 14 rocks and 3 mesas are rejection-sampled anywhere
--- valid in the valley. 6 dirt ellipses are sampled anywhere in the valley (they
--- may overlap the arena's surroundings).
+-- really reads as a clump. 14 large rocks are rejection-sampled anywhere valid
+-- in the valley and 3 big mesas are sampled inside the gentle MESA_SITES.
+-- 6 dirt ellipses are sampled anywhere in the valley (they may overlap the
+-- arena's surroundings).
 function MapLayout.scatter(seed: number)
 	local nextRandom = makeRandom(seed)
 	local V = MapLayout.VALLEY
@@ -171,6 +208,9 @@ function MapLayout.scatter(seed: number)
 	-- sampled in an annulus around (centerX, centerZ); otherwise uniformly in
 	-- the valley. When `nearList` is given and non-empty, the candidate must
 	-- also be within `nearDist` of one of those items (tree-clump cohesion).
+	-- When halfX/halfZ are given (model footprint half sizes at this scale),
+	-- the rotated bounding box must also keep CLEAR_MARGIN from the arena, so
+	-- large rotated mesas and rocks never poke into the clear zone.
 	local function placeItem(
 		kind: string,
 		radius: number,
@@ -181,7 +221,9 @@ function MapLayout.scatter(seed: number)
 		annulusMin: number,
 		annulusMax: number,
 		nearList: { any }?,
-		nearDist: number?
+		nearDist: number?,
+		halfX: number?,
+		halfZ: number?
 	)
 		for _ = 1, MAX_TRIES do
 			local x, z
@@ -195,6 +237,12 @@ function MapLayout.scatter(seed: number)
 				z = V.minZ + nextRandom() * (V.maxZ - V.minZ)
 			end
 			if fits(x, z, radius, placed) then
+				local yaw: number? = nil
+				local boxOk = true
+				if halfX ~= nil and halfZ ~= nil then
+					yaw = nextRandom() * 360
+					boxOk = boxClearsArena(x, z, yaw, halfX, halfZ)
+				end
 				local nearOk = true
 				if nearList ~= nil and #nearList > 0 then
 					nearOk = false
@@ -207,8 +255,15 @@ function MapLayout.scatter(seed: number)
 						end
 					end
 				end
-				if nearOk then
-					local item = { x = x, z = z, yaw = nextRandom() * 360, scale = scale, variant = variant, radius = radius }
+				if boxOk and nearOk then
+					local item = {
+						x = x,
+						z = z,
+						yaw = yaw or (nextRandom() * 360),
+						scale = scale,
+						variant = variant,
+						radius = radius,
+					}
 					table.insert(placed, item)
 					return item
 				end
@@ -258,17 +313,67 @@ function MapLayout.scatter(seed: number)
 		end
 	end
 
-	-- Rocks: 14 anywhere valid, radius = 6 * scale, scale 0.8-2.0.
-	local rocks = {}
-	for _ = 1, 14 do
-		local scale = 0.8 + nextRandom() * 1.2
-		table.insert(rocks, placeItem("rock", 6 * scale, scale, randVariant(MapLayout.ROCK_VARIANTS), nil, nil, 0, 0, nil, nil))
+	-- Mesas: 3 large formations, radius = 45 * scale (half the 90-stud template
+	-- width). Scale 1.7-2.8 -> 153-252 studs across. Placed before the rocks
+	-- because their huge footprints are the hardest to fit. Sites are shuffled
+	-- with the seed and sampled in order until one fits, so mesas land on
+	-- gentle valley-edge ground and never hang over steep hills.
+	local order = {}
+	for i = 1, #MapLayout.MESA_SITES do
+		order[i] = i
 	end
-
-	-- Mesas: 3 anywhere valid, radius 45, scale 1.
+	for i = #order, 2, -1 do
+		local j = 1 + math.floor(nextRandom() * i)
+		order[i], order[j] = order[j], order[i]
+	end
 	local mesas = {}
 	for _ = 1, 3 do
-		table.insert(mesas, placeItem("mesa", 45, 1, randVariant(MapLayout.MESA_VARIANTS), nil, nil, 0, 0, nil, nil))
+		local scale = 1.7 + nextRandom() * 1.1
+		local radius = 45 * scale
+		local halfX, halfZ = 45 * scale, 43.3 * scale
+		local item: any? = nil
+		for _, siteIndex in order do
+			local site = MapLayout.MESA_SITES[siteIndex]
+			for _ = 1, MAX_TRIES do
+				local x = site.x0 + nextRandom() * (site.x1 - site.x0)
+				local z = site.z0 + nextRandom() * (site.z1 - site.z0)
+				local yaw = nextRandom() * 360
+				if fits(x, z, radius, placed) and boxClearsArena(x, z, yaw, halfX, halfZ) then
+					item = {
+						x = x,
+						z = z,
+						yaw = yaw,
+						scale = scale,
+						variant = randVariant(MapLayout.MESA_VARIANTS),
+						radius = radius,
+					}
+					table.insert(placed, item)
+					break
+				end
+			end
+			if item ~= nil then
+				break
+			end
+		end
+		if item == nil then
+			error("mesa could not be placed in any gentle site")
+		end
+		table.insert(mesas, item)
+	end
+
+	-- Rocks: 14 anywhere valid. Radius is the honest footprint: half the
+	-- template's widest XZ size (8 studs at scale 1) times scale. 4 big rocks
+	-- (scale 4.5-6.1 -> 36-49 studs across) and 10 medium ones (scale 2.6-4.2
+	-- -> 21-34 studs across).
+	local rocks = {}
+	for index = 1, 14 do
+		local scale
+		if index <= 4 then
+			scale = 4.5 + nextRandom() * 1.6
+		else
+			scale = 2.6 + nextRandom() * 1.6
+		end
+		table.insert(rocks, placeItem("rock", 4 * scale, scale, randVariant(MapLayout.ROCK_VARIANTS), nil, nil, 0, 0, nil, nil, 4 * scale, 4 * scale))
 	end
 
 	-- Dirt: 6 ellipses anywhere in the valley, radii 25-70.

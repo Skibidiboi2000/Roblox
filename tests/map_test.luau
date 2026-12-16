@@ -41,6 +41,18 @@ end
 for _, it in s.trees do assert(it.variant <= L.TREE_VARIANTS, "tree variant") end
 for _, it in s.rocks do assert(it.variant <= L.ROCK_VARIANTS, "rock variant") end
 for _, it in s.mesas do assert(it.variant <= L.MESA_VARIANTS, "mesa variant") end
+-- rocks and mesas are big features, visible from the arena
+local bigRocks = 0
+for i, it in s.rocks do
+	local diameter = 2 * it.radius
+	assert(diameter >= 20 and diameter <= 50, "rock " .. i .. " diameter " .. diameter .. " outside 20-50")
+	if diameter >= 35 then bigRocks += 1 end
+end
+assert(bigRocks >= 3, "expected at least 3 rocks with diameter >= 35, got " .. bigRocks)
+for i, it in s.mesas do
+	local diameter = 2 * it.radius
+	assert(diameter >= 150 and diameter <= 260, "mesa " .. i .. " diameter " .. diameter .. " outside 150-260")
+end
 -- nothing overlaps: any two items are at least the sum of their radii apart
 local all = {}
 for _, list in { s.trees, s.rocks, s.mesas } do for _, it in list do table.insert(all, it) end end

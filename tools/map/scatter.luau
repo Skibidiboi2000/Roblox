@@ -7,7 +7,7 @@
 --
 -- Each clone is scaled, dropped onto the terrain (raycast down from y = 600
 -- against Terrain only), sunk slightly so nothing hovers on slopes (trees 1
--- stud, rocks 20% of height, mesas 15% of height) and rotated by item.yaw about
+-- stud, rocks 18% of height, mesas 18% of height) and rotated by item.yaw about
 -- the vertical axis through its bottom centre. Canopy parts do not collide;
 -- trunks, rocks and mesas keep collision. The invisible "Root" anchor is never
 -- collidable, queryable or touchable.
@@ -55,9 +55,9 @@ local function sinkFor(kind: string, height: number): number
 	if kind == "Tree" then
 		return 1
 	elseif kind == "Rock" then
-		return 0.2 * height
+		return 0.18 * height
 	else
-		return 0.15 * height
+		return 0.18 * height
 	end
 end
 
