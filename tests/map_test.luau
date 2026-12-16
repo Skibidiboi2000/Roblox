@@ -75,4 +75,10 @@ assert(L.scatter(L.DEFAULT_SEED + 1).rocks[3].x ~= s.rocks[3].x, "seed changes l
 -- walls enclose the valley
 local walls = L.walls()
 assert(#walls == 4, "wall count")
+-- dirt has its own random stream, so changing rocks/mesas can't move it
+local d = L.dirt(L.DEFAULT_SEED)
+assert(#d == #s.dirt, "dirt() matches scatter().dirt count")
+for i, patch in d do
+	assert(patch.x == s.dirt[i].x and patch.z == s.dirt[i].z, "dirt() matches scatter().dirt " .. i)
+end
 print("map ok")

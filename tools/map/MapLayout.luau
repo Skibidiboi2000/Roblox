@@ -193,8 +193,7 @@ end
 -- and each later tree also sits within 30 studs of a clump-mate, so the clump
 -- really reads as a clump. 14 large rocks are rejection-sampled anywhere valid
 -- in the valley and 3 big mesas are sampled inside the gentle MESA_SITES.
--- 6 dirt ellipses are sampled anywhere in the valley (they may overlap the
--- arena's surroundings).
+-- Dirt comes from MapLayout.dirt(seed) (its own random stream).
 function MapLayout.scatter(seed: number)
 	local nextRandom = makeRandom(seed)
 	local V = MapLayout.VALLEY
@@ -376,7 +375,14 @@ function MapLayout.scatter(seed: number)
 		table.insert(rocks, placeItem("rock", 4 * scale, scale, randVariant(MapLayout.ROCK_VARIANTS), nil, nil, 0, 0, nil, nil, 4 * scale, 4 * scale))
 	end
 
-	-- Dirt: 6 ellipses anywhere in the valley, radii 25-70.
+	return { trees = trees, rocks = rocks, mesas = mesas, dirt = MapLayout.dirt(seed) }
+end
+
+-- Dirt: 6 ellipses anywhere in the valley, radii 25-70. They use their own
+-- random stream so retuning trees/rocks/mesas never moves the painted dirt.
+function MapLayout.dirt(seed: number)
+	local nextRandom = makeRandom(seed * 31 + 7)
+	local V = MapLayout.VALLEY
 	local dirt = {}
 	for _ = 1, 6 do
 		table.insert(dirt, {
@@ -386,8 +392,7 @@ function MapLayout.scatter(seed: number)
 			rz = 25 + nextRandom() * 45,
 		})
 	end
-
-	return { trees = trees, rocks = rocks, mesas = mesas, dirt = dirt }
+	return dirt
 end
 
 return MapLayout
