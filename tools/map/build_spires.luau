@@ -27,9 +27,14 @@ local NEEDLE_SCALE = Vector3.new(
 	NEEDLE_BASE_DIAMETER / NEEDLE_NATIVE_DIAMETER
 )
 
-local baseColor = Color3.fromRGB(34, 36, 70)
-local ringColor = Color3.fromRGB(30, 32, 64)
-local needleColor = Color3.fromRGB(38, 40, 86)
+-- Photo-tested 2026-12-16 under the sunny lighting (Brightness 2.3, Saturation
+-- 0.18, Bloom 0.15): the FileMesh cone renders its lower ~30% noticeably
+-- brighter than the top and ignores Material and SpecialMesh.VertexColor, so
+-- only Part.Color / Reflectance control the look. These deep-indigo values read
+-- dark navy top-to-bottom with a subtle pale-sheen lower third, not flat black.
+local baseColor = Color3.fromRGB(13, 14, 42)
+local ringColor = Color3.fromRGB(10, 11, 34)
+local needleColor = Color3.fromRGB(12, 13, 38)
 
 local models: { Model } = {}
 
@@ -103,7 +108,7 @@ for _, spec in MapLayout.spires() do
 	)
 	needle.CanCollide = false
 	needle.CanQuery = false
-	needle.Reflectance = 0.08
+	needle.Reflectance = 0
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.FileMesh
 	mesh.MeshId = NEEDLE_MESH_ID
