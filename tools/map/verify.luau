@@ -331,17 +331,33 @@ checks.grounded = function()
 		if inst:IsA("Model") then
 			local cf, size = inst:GetBoundingBox()
 			local bottomCentre = cf * Vector3.new(0, -size.Y / 2, 0)
-			local hit = terrainRay(bottomCentre + Vector3.new(0, 5, 0), Vector3.new(0, -100, 0))
+			-- Sunk models (mesas 15% of height) put the bounding-box bottom below
+			-- the terrain surface, so start the ray above it and allow the
+			-- intended burial (up to 20% of height) while rejecting floats.
+			local startLift = math.max(5, size.Y * 0.2 + 5)
+			local hit = terrainRay(bottomCentre + Vector3.new(0, startLift, 0), Vector3.new(0, -100, 0))
 			if hit == nil then
 				return false, "no terrain hit under Decor model " .. inst.Name .. " at " .. tostring(bottomCentre)
 			end
-			if math.abs(hit.Position.Y - bottomCentre.Y) > 6 then
+			local float = bottomCentre.Y - hit.Position.Y
+			local burial = -float
+			local maxBurial = math.max(6, size.Y * 0.2)
+			if float > 1 then
 				return false,
 					"Decor model "
 						.. inst.Name
-						.. " bottom is "
-						.. string.format("%.2f", math.abs(hit.Position.Y - bottomCentre.Y))
-						.. " studs from the terrain hit, expected within 6"
+						.. " bottom floats "
+						.. string.format("%.2f", float)
+						.. " studs above the terrain, expected at most 1"
+			end
+			if burial > maxBurial then
+				return false,
+					"Decor model "
+						.. inst.Name
+						.. " bottom is buried "
+						.. string.format("%.2f", burial)
+						.. " studs below the terrain, expected at most "
+						.. string.format("%.2f", maxBurial)
 			end
 		end
 	end
