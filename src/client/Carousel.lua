@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Widgets = require(script.Parent:WaitForChild("Widgets"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local PortraitImages = require(script.Parent:WaitForChild("PortraitImages"))
 local CarouselLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarouselLayout"))
 
 local Carousel = {}
@@ -66,6 +67,16 @@ local function buildCell(index: number, character, parent: Instance, handlers)
 	if character.portrait ~= "" then
 		image.Image = character.portrait
 		image.Visible = true
+	end
+	if character.portraitModule then
+		-- Picture shipped as pixel data in src/shared/portraits; decoded into an EditableImage.
+		task.spawn(function()
+			local content = PortraitImages.load(character.portraitModule)
+			if content then
+				image.ImageContent = content
+				image.Visible = true
+			end
+		end)
 	end
 
 	local ring = Instance.new("Frame")

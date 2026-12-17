@@ -26,13 +26,17 @@ local GLASS_FRAME_WIDTH = 0.3
 
 -- Cracked glass picture, a white-on-transparent version of assets/broken-glass.png.
 local CRACK_IMAGE_ID = "rbxassetid://83472866224951"
+local CRACK_TRANSPARENCY = 0.3
 local CRACK_START_SCALE = 0.7
 local CRACK_TIME = 0.3
 
 local SHARD_SEED = 20261213
 local SHARD_COUNT = 28
 local SHARD_RING_RADIUS = 4.5
-local SHARD_TRANSPARENCY = 0.35
+local SHARD_COLOR = Color3.fromRGB(215, 235, 245)
+local SHARD_TRANSPARENCY = 0.55
+local SHARD_REFLECTANCE = 0.5
+local SHARD_THICKNESS = 0.2
 local SHARD_TIME = 0.5
 
 -- Picture hung over each pillar, covering the glowing tube from base to cap. The 405x720
@@ -47,6 +51,15 @@ local FLAG_WIDTH = FLAG_HEIGHT * FLAG_CROP_WIDTH / FLAG_IMAGE_HEIGHT
 local DARK_STEEL = Color3.fromRGB(34, 42, 50)
 local CYAN = Color3.fromRGB(30, 200, 215)
 
+-- The pillars are about 9.7 studs from the character, so this range keeps their cyan glow off it.
+local PILLAR_GLOW_RANGE = 7
+
+-- White light from the camera side so the character shows its own texture colors.
+local KEY_LIGHT_POSITION = Vector3.new(0, 5, 5)
+local KEY_LIGHT_BRIGHTNESS = 2
+local KEY_LIGHT_RANGE = 14
+local KEY_LIGHT_ANGLE = 70
+
 -- Concentric discs from the outside in. Neon plus bloom turns them into a glowing core.
 local RIFT_RINGS = {
 	{ scale = 1.0, color = Color3.fromRGB(90, 40, 190) },
@@ -57,6 +70,22 @@ local RIFT_RINGS = {
 
 local ShowcaseChamber = {}
 ShowcaseChamber.__index = ShowcaseChamber
+
+-- Baked animation data for a character's homeAnimation, nil when it has none or the module is missing.
+local function loadAnimation(name: string?)
+	if not name then
+		return nil
+	end
+	local ok, dataOrError = pcall(function()
+		local animations = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("animations")
+		return require(animations:WaitForChild(name, 5))
+	end)
+	if not ok then
+		warn("ShowcaseChamber could not load animation " .. name .. ": " .. tostring(dataOrError))
+		return nil
+	end
+	return dataOrError
+end
 
 local function makePart(name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -188,10 +217,10 @@ local function buildShards(model: Model)
 		wedge.Name = "GlassShard" .. index
 		wedge.Anchored = true
 		wedge.CanCollide = false
-		wedge.Size = Vector3.new(0.06, shard.height, shard.width)
-		wedge.Color = GLASS_COLOR
+		wedge.Size = Vector3.new(SHARD_THICKNESS, shard.height, shard.width)
+		wedge.Color = SHARD_COLOR
 		wedge.Material = Enum.Material.Glass
-		wedge.Reflectance = 0.15
+		wedge.Reflectance = SHARD_REFLECTANCE
 		wedge.Transparency = 1
 		wedge.Parent = model
 
@@ -207,7 +236,7 @@ end
 local function buildPillars(model: Model)
 	for _, x in { -8.8, 8.8 } do
 		local tube = makePart("PillarTube", Vector3.new(0.9, 10, 0.9), CFrame.new(x, 6, -3), CYAN, Enum.Material.Neon, model)
-		addGlow(tube, CYAN, 3, 24)
+		addGlow(tube, CYAN, 3, PILLAR_GLOW_RANGE)
 		makePart("PillarBase", Vector3.new(2.2, 1, 2.2), CFrame.new(x, 0.5, -3), DARK_STEEL, Enum.Material.Metal, model)
 		makePart("PillarCollar", Vector3.new(1.6, 0.6, 1.6), CFrame.new(x, 8.6, -3), DARK_STEEL, Enum.Material.Metal, model)
 		makePart("PillarCap", Vector3.new(1.6, 0.5, 1.6), CFrame.new(x, 11.25, -3), DARK_STEEL, Enum.Material.Metal, model)
@@ -228,6 +257,22 @@ local function buildFlags(model: Model)
 		image.ImageRectOffset = Vector2.new(FLAG_CROP_X, 0)
 		image.ImageRectSize = Vector2.new(FLAG_CROP_WIDTH, FLAG_IMAGE_HEIGHT)
 	end
+end
+
+-- An invisible part in front of the character holding a white spotlight aimed at it (-Z).
+local function buildKeyLight(model: Model)
+	local holder = makePart("CharacterKeyLight", Vector3.new(0.2, 0.2, 0.2), CFrame.new(KEY_LIGHT_POSITION), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, model)
+	holder.Transparency = 1
+	holder.CastShadow = false
+
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Front
+	light.Color = Color3.new(1, 1, 1)
+	light.Brightness = KEY_LIGHT_BRIGHTNESS
+	light.Range = KEY_LIGHT_RANGE
+	light.Angle = KEY_LIGHT_ANGLE
+	light.Shadows = false
+	light.Parent = holder
 end
 
 -- Dark ambient light plus bloom so the neon parts glow.
@@ -256,6 +301,7 @@ function ShowcaseChamber.new()
 	self.shards = buildShards(model)
 	buildPillars(model)
 	buildFlags(model)
+	buildKeyLight(model)
 	self.rig = PreviewRig.new(model)
 	self.breakTweens = {}
 	self.flashTween = nil
@@ -289,7 +335,7 @@ function ShowcaseChamber:_breakGlass()
 
 	local crackInfo = TweenInfo.new(CRACK_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	table.insert(self.breakTweens, TweenService:Create(self.crackImage, crackInfo, {
-		ImageTransparency = 0,
+		ImageTransparency = CRACK_TRANSPARENCY,
 		Size = UDim2.new(1, 0, 1, 0),
 	}))
 
@@ -319,8 +365,10 @@ function ShowcaseChamber:showIdle()
 	self.portalLight.Brightness = PORTAL_BRIGHTNESS
 end
 
--- Breaks the glass and shows the character: the avatar when a userId is set (or the R15 dummy
--- if it cannot load), otherwise the R15 dummy painted with the skin color.
+-- Breaks the glass and shows the character: the ReplicatedStorage preview model when the
+-- character has one, otherwise the avatar when a userId is set (or the R15 dummy if it cannot
+-- load), otherwise the R15 dummy painted with the skin color. A character with a home
+-- animation plays it once the model is showing.
 -- Calling it again with the same character and skin does nothing.
 function ShowcaseChamber:showCharacter(character, skin)
 	local key = character.id .. "/" .. skin.name
@@ -331,23 +379,46 @@ function ShowcaseChamber:showCharacter(character, skin)
 	self:_breakGlass()
 
 	local userId = skin.userId or character.userId
+	local function playHomeAnimation()
+		local animationRef = character.homeAnimationId or loadAnimation(character.homeAnimation)
+		if animationRef and self.shownKey == key then
+			self.rig:play(animationRef)
+		end
+	end
 	-- If even the dummy cannot be built, clear the key so picking the character again retries.
 	local function showDummy()
 		self.rig:showDummy(skin.color, function(dummyShown)
-			if not dummyShown then
+			if dummyShown then
+				playHomeAnimation()
+			else
 				self.shownKey = nil
 			end
 		end)
 	end
-	if userId then
+	if character.previewModelName then
+		self.rig:showReplicated(character.previewModelName, function(shown)
+			if shown then
+				playHomeAnimation()
+			else
+				showDummy()
+			end
+		end)
+	elseif userId then
 		self.rig:showAvatar(userId, function(avatarShown)
-			if not avatarShown then
+			if avatarShown then
+				playHomeAnimation()
+			else
 				showDummy()
 			end
 		end)
 	else
 		showDummy()
 	end
+end
+
+-- Warms up the preview model in the background so picking the character is instant.
+function ShowcaseChamber:preloadPreviewModel(name: string)
+	self.rig:preloadReplicated(name)
 end
 
 function ShowcaseChamber:flash()
@@ -357,6 +428,20 @@ function ShowcaseChamber:flash()
 	end
 	self.flashTween = TweenService:Create(self.portalLight, TweenInfo.new(0.6), { Brightness = PORTAL_BRIGHTNESS })
 	self.flashTween:Play()
+end
+
+-- Tears the chamber down once the player leaves for the battleground.
+function ShowcaseChamber:destroy()
+	if self.rig then
+		self.rig:hide()
+	end
+	for _, tween in self.breakTweens do
+		tween:Cancel()
+	end
+	if self.flashTween then
+		self.flashTween:Cancel()
+	end
+	self.model:Destroy()
 end
 
 return ShowcaseChamber

@@ -31,9 +31,9 @@ function RiftLayout.shards(seed: number, count: number, riftRadius: number)
 			width = 0.4 + nextRandom() * 1.2,
 			height = 0.6 + nextRandom() * 1.4,
 			roll = nextRandom() * 360,
-			tiltX = (nextRandom() - 0.5) * 40,
-			tiltY = (nextRandom() - 0.5) * 40,
-			depth = (nextRandom() - 0.5) * 0.8,
+			tiltX = (nextRandom() - 0.5) * 120,
+			tiltY = (nextRandom() - 0.5) * 120,
+			depth = (nextRandom() - 0.5) * 2,
 		})
 	end
 	return shards

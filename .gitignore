@@ -1,3 +1,7 @@
 out.rbxmx
-.DS_Store
 .superpowers/
+map.rbxlx.lock
+
+# Local macOS metadata: never publish machine-specific files.
+.DS_Store
+**/.DS_Store

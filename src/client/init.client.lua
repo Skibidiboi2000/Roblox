@@ -9,6 +9,7 @@ local SelectionState = require(shared:WaitForChild("SelectionState"))
 catalog.validate()
 
 local ScreenSetup = require(script:WaitForChild("ScreenSetup"))
+local CharacterAnimator = require(script:WaitForChild("CharacterAnimator"))
 local ShowcaseChamber = require(script:WaitForChild("ShowcaseChamber"))
 local SelectionUI = require(script:WaitForChild("SelectionUI"))
 local UiSounds = require(script:WaitForChild("UiSounds"))
@@ -19,6 +20,7 @@ local random = Random.new()
 local NO_SKINS = {}
 
 ScreenSetup.start()
+CharacterAnimator.start()
 
 local chamber = ShowcaseChamber.new()
 local ui = SelectionUI.new(catalog)
@@ -46,6 +48,9 @@ local function readLockedCharacters()
 end
 
 local function refresh()
+	if player:GetAttribute("enteredBattleGround") then
+		return
+	end
 	local character = state:selectedCharacter()
 	local skin = state:selectedSkin()
 	ui:setSelected(if character then state.index else nil)
@@ -57,6 +62,7 @@ local function refresh()
 	ui:setSelectedSkin(if skin then skin.name else nil)
 	ui:setMute(state.muted)
 	sounds:setMuted(state.muted)
+	ScreenSetup.setZoomed(character ~= nil)
 	if character then
 		chamber:showCharacter(character, skin)
 	else
@@ -119,7 +125,7 @@ local KEY_HANDLERS = {
 }
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed then
+	if gameProcessed or player:GetAttribute("enteredBattleGround") then
 		return
 	end
 	local handler = KEY_HANDLERS[input.KeyCode]
@@ -129,9 +135,34 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 end)
 
 player.AttributeChanged:Connect(function()
+	if player:GetAttribute("enteredBattleGround") then
+		return
+	end
 	state:setOwnedPasses(readOwnedPasses())
 	refresh()
 end)
 
+-- Server sets this once it has teleported the avatar to the battleground.
+local function enterBattleGround()
+	if not player:GetAttribute("enteredBattleGround") then
+		return
+	end
+	ScreenSetup.exitShowcase()
+	ui:hide()
+	chamber:destroy()
+end
+player:GetAttributeChangedSignal("enteredBattleGround"):Connect(enterBattleGround)
+enterBattleGround()
+
 state:setOwnedPasses(readOwnedPasses())
 refresh()
+
+-- Warm up baked preview models (Giang_Prime) so the first pick does not flash
+-- an unloaded rig. Skip when the player already left the selection screen.
+if not player:GetAttribute("enteredBattleGround") then
+	for _, character in catalog.characters do
+		if character.previewModelName then
+			chamber:preloadPreviewModel(character.previewModelName)
+		end
+	end
+end

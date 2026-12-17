@@ -11,8 +11,8 @@ for _, shard in shards do
 	assert(shard.width >= 0.4 and shard.width <= 1.6, "shard width " .. shard.width)
 	assert(shard.height >= 0.6 and shard.height <= 2, "shard height " .. shard.height)
 	assert(shard.roll >= 0 and shard.roll < 360, "shard roll")
-	assert(math.abs(shard.tiltX) <= 20 and math.abs(shard.tiltY) <= 20, "shard tilt")
-	assert(math.abs(shard.depth) <= 0.4, "shard depth")
+	assert(math.abs(shard.tiltX) <= 60 and math.abs(shard.tiltY) <= 60, "shard tilt")
+	assert(math.abs(shard.depth) <= 1, "shard depth")
 	local quadrant = (if shard.x >= 0 then 1 else 0) + (if shard.y >= 0 then 2 else 0) + 1
 	quadrants[quadrant] += 1
 end

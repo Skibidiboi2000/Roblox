@@ -12,8 +12,13 @@ export type CharacterDef = {
 	name: string,
 	accent: Color3, -- title color, carousel ring and UI accent
 	portrait: string, -- rbxassetid:// decal for the carousel face, "" = headshot or initials
+	portraitModule: string?, -- ModuleScript name in ReplicatedStorage.Shared.portraits drawn instead of an uploaded decal
 	userId: number?, -- Roblox user whose avatar is the preview and headshot, nil = mannequin + initials
 	gamepassId: number?, -- nil = free, otherwise the pass that unlocks this character
+	homeAnimation: string?, -- ModuleScript name in ReplicatedStorage.Shared.animations played when the character is picked
+	homeAnimationId: string?, -- rbxassetid:// Animation asset played when the character is picked (wins over homeAnimation)
+	previewModelName: string?, -- ReplicatedStorage rigged model shown for this character, nil = avatar/dummy
+	characterModelName: string?, -- ReplicatedStorage rigged model spawned as the player's in-game character, nil = default avatar
 	skins: { Skin },
 }
 
@@ -22,8 +27,14 @@ type CharacterSpec = {
 	name: string,
 	accent: { number }, -- r, g, b
 	skins: { string },
+	portrait: string?,
+	portraitModule: string?,
 	userId: number?,
 	gamepassId: number?,
+	homeAnimation: string?,
+	homeAnimationId: string?,
+	previewModelName: string?,
+	characterModelName: string?,
 }
 
 -- First skin is the accent color, later skins lighten toward white.
@@ -41,9 +52,14 @@ local function character(spec: CharacterSpec): CharacterDef
 		id = spec.id,
 		name = spec.name,
 		accent = accent,
-		portrait = "",
+		portrait = spec.portrait or "",
+		portraitModule = spec.portraitModule,
 		userId = spec.userId,
 		gamepassId = spec.gamepassId,
+		homeAnimation = spec.homeAnimation,
+		homeAnimationId = spec.homeAnimationId,
+		previewModelName = spec.previewModelName,
+		characterModelName = spec.characterModelName,
 		skins = buildSkins(accent, spec.skins),
 	}
 end
@@ -53,6 +69,15 @@ local CharacterCatalog = {}
 -- Set userId on a character (or a skin) to use that Roblox user's avatar and headshot.
 -- Set gamepassId to lock a character behind a gamepass.
 CharacterCatalog.characters = {
+	character({
+		id = "truonggiang",
+		name = "Giang_Prime",
+		accent = { 45, 90, 200 },
+		skins = { "Uniform", "Casual" },
+		homeAnimation = "TruongGiangHome",
+		previewModelName = "TruongGiangCharacter",
+		characterModelName = "TruongGiangCharacter",
+	}),
 	character({ id = "detective", name = "Detective", accent = { 196, 154, 62 }, skins = { "Classic", "Noir", "Rookie" } }),
 	character({ id = "cadet", name = "Cadet", accent = { 90, 160, 220 }, skins = { "Rookie", "Veteran" } }),
 	character({ id = "gambler", name = "Gambler", accent = { 200, 60, 80 }, skins = { "Classic", "High Roller", "Bust" } }),
@@ -96,6 +121,11 @@ local function validateCharacter(c: CharacterDef, index: number)
 	assert(c.name and #c.name > 0, c.id .. " has no name")
 	assert(c.userId == nil or (type(c.userId) == "number" and c.userId > 0), c.id .. " has a bad userId")
 	assert(c.gamepassId == nil or (type(c.gamepassId) == "number" and c.gamepassId > 0), c.id .. " has a bad gamepassId")
+	assert(c.homeAnimation == nil or (type(c.homeAnimation) == "string" and #c.homeAnimation > 0), c.id .. " has a bad homeAnimation")
+	assert(c.homeAnimationId == nil or (type(c.homeAnimationId) == "string" and string.match(c.homeAnimationId, "^rbxassetid://%d+$")), c.id .. " has a bad homeAnimationId")
+	assert(c.previewModelName == nil or (type(c.previewModelName) == "string" and #c.previewModelName > 0), c.id .. " has a bad previewModelName")
+	assert(c.characterModelName == nil or (type(c.characterModelName) == "string" and #c.characterModelName > 0), c.id .. " has a bad characterModelName")
+	assert(c.portraitModule == nil or (type(c.portraitModule) == "string" and #c.portraitModule > 0), c.id .. " has a bad portraitModule")
 	assert(#c.skins >= 1, c.id .. " has no skins")
 
 	local seenSkinNames = {}
